@@ -6,13 +6,13 @@ Each stage should work on its own before I start the next one.
 
 - [x] Choose the personality, look and main features
 - [x] Test natural offline voices on my Mac
-- [ ] Choose the final voice
+- [x] Choose the final voice: George, British and jokey
 
 ## Stage 1: Brain and voice
 
 - [ ] Chat by typing, using a local AI model
 - [ ] Give it the D.U.M.-E. personality
-- [ ] Speak its answers out loud
+- [ ] Speak its answers out loud, with a mood to match the moment
 
 ## Stage 2: The orb
 
