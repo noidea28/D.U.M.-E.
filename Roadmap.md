@@ -1,0 +1,51 @@
+# Roadmap
+
+Each stage should work on its own before I start the next one.
+
+## Stage 0: Plan
+
+- [x] Choose the personality, look and main features
+- [x] Test natural offline voices on my Mac
+- [ ] Choose the final voice
+
+## Stage 1: Brain and voice
+
+- [ ] Chat by typing, using a local AI model
+- [ ] Give it the D.U.M.-E. personality
+- [ ] Speak its answers out loud
+
+## Stage 2: The orb
+
+- [ ] Draw the gold 3D hologram
+- [ ] Add idle, listening, thinking, speaking and error states
+- [ ] Make it ripple with the voice
+
+## Stage 3: Hearing
+
+- [ ] Turn speech into text offline
+- [ ] Add the "Dume" wake word
+- [ ] Stop talking when I say "Dume, stop"
+
+## Stage 4: Mac control
+
+- [ ] Open apps and files
+- [ ] Control volume and music
+
+## Stage 5: Daily life
+
+- [ ] Reminders and calendar
+- [ ] Weather and a morning brief
+- [ ] Read and draft emails, but never send them by itself
+
+## Stage 6: School and coding
+
+- [ ] Summarise and explain files
+- [ ] Help understand coding errors
+
+## Stage 7: Pilot
+
+- [ ] Read the buttons and text fields in a window
+- [ ] Click and type
+- [ ] Ask before risky actions
+- [ ] Stop on Esc twice or when I move the mouse
+- [ ] Turn the orb blue while Pilot is on
