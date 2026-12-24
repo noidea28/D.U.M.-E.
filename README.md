@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: planning.** Nothing here runs yet. I'm building it in stages, and you can follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 1.** You can chat with D.U.M.-E. by typing, and it answers out loud in character. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 

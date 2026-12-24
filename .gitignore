@@ -1,0 +1,6 @@
+# PyCharm settings
+.idea/
+
+# Files Python and macOS make by themselves
+__pycache__/
+.DS_Store
