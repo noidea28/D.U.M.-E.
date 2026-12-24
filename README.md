@@ -1,2 +1,56 @@
 # D.U.M.-E.
-personal made ai agent based of Ironmans robot from the movies
+
+**A personal AI assistant for the Mac, inspired by Iron Man's loyal and slightly clumsy robot arm.**
+
+Created by [@noidea28](https://github.com/noidea28)
+
+> **Status: planning.** Nothing here runs yet. I'm building it in stages, and you can follow along in the [roadmap](ROADMAP.md).
+
+## The idea
+
+In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark his arc reactor when he needs it most. That's the personality I want: a bit clumsy in its jokes, but there when it counts.
+
+> **Me:** Open my homework.
+>
+> **D.U.M.-E.:** Done. And I didn't drop anything this time.
+
+## What it will do
+
+- **Talk:** a natural, human-sounding voice and a "Dume" wake word
+- **Think privately:** the AI model runs on my Mac, not in the cloud
+- **Control the Mac:** open apps, change the volume, play music and find files
+- **Help with the day:** reminders, calendar, weather and a morning brief
+- **Help with school and coding:** explain things, summarise files and work through errors
+- **Pilot mode:** click and type in apps for me, and ask before anything risky
+
+## How it will look
+
+A glowing gold hologram made of lines, dots and broken rings. It will react as D.U.M.-E. listens, thinks and speaks, and turn blue whenever Pilot has control.
+
+## Planned tools
+
+| Part | Tool |
+|---|---|
+| Language | Python |
+| AI brain | A local model running in [Ollama](https://ollama.com) |
+| Voice | [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), running offline |
+| Hearing | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), running offline |
+| Desktop orb | PySide6 |
+| Pilot | macOS Accessibility and Quartz |
+
+## Safety and privacy
+
+These are the rules I'm building it around:
+
+- It asks before it sends, buys or deletes anything.
+- It never types passwords.
+- Pressing Esc twice or moving the mouse stops Pilot.
+- Conversations and voice recordings stay on the Mac.
+- Weather, email and web search need the internet. The AI itself doesn't.
+
+## Credits
+
+- Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) and by DUM-E from Marvel's Iron Man films
+- Built with help from Claude
+
+This is a fan project. It isn't affiliated with or endorsed by Marvel or Disney.
