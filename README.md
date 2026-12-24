@@ -32,7 +32,7 @@ A glowing gold hologram made of lines, dots and broken rings. It will react as D
 | Part | Tool |
 |---|---|
 | Language | Python |
-| AI brain | A local model running in [Ollama](https://ollama.com) |
+| AI brain | [Gemma 4 12B](https://ollama.com/library/gemma4:12b), running offline in [Ollama](https://ollama.com) |
 | Voice | [Chatterbox Turbo](https://github.com/resemble-ai/chatterbox), running offline, with a computer-made voice from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) |
 | Hearing | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), running offline |
 | Desktop orb | PySide6 |
