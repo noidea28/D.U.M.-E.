@@ -16,7 +16,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## What it will do
 
-- **Talk:** a natural, human-sounding voice and a "Dume" wake word
+- **Talk:** a jokey British voice with real expression, and a "Dume" wake word
 - **Think privately:** the AI model runs on my Mac, not in the cloud
 - **Control the Mac:** open apps, change the volume, play music and find files
 - **Help with the day:** reminders, calendar, weather and a morning brief
@@ -33,7 +33,7 @@ A glowing gold hologram made of lines, dots and broken rings. It will react as D
 |---|---|
 | Language | Python |
 | AI brain | A local model running in [Ollama](https://ollama.com) |
-| Voice | [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), running offline |
+| Voice | [Chatterbox Turbo](https://github.com/resemble-ai/chatterbox), running offline, with a computer-made voice from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) |
 | Hearing | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), running offline |
 | Desktop orb | PySide6 |
 | Pilot | macOS Accessibility and Quartz |
