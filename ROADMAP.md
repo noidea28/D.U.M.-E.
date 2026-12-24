@@ -7,11 +7,13 @@ Each stage should work on its own before I start the next one.
 - [x] Choose the personality, look and main features
 - [x] Test natural offline voices on my Mac
 - [x] Choose the final voice: George, British and jokey
+- [x] Test three AI brains and choose one: Gemma 4 12B
 
 ## Stage 1: Brain and voice
 
 - [ ] Chat by typing, using a local AI model
-- [ ] Give it the D.U.M.-E. personality
+- [ ] Give it the D.U.M.-E. personality, with plenty of jokes
+- [ ] Block risky actions in code until I say yes
 - [ ] Speak its answers out loud, with a mood to match the moment
 
 ## Stage 2: The orb
