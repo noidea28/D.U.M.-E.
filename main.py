@@ -50,6 +50,7 @@ from daily import daily_brief, wants_brief
 import study
 
 # Our own file, pilot.py, which clicks and types in apps for you
+from youtube import wants_youtube
 from pilot import OTHER_SKILLS, is_on, names_other_app, start_job, stop_pilot, wants_pilot
 
 # The AI model DUME uses as its brain
@@ -86,7 +87,7 @@ Rules:
   check the weather, read the calendar, and add and read reminders.
   You can't add anything to the calendar, but you can offer a reminder instead.
 - You can read your owner's emails and open draft emails, but you can never send one.
-- You can control a few simple apps, but only when your owner starts by saying Pilot.
+- You can control a few simple apps, and play videos on YouTube, but only when your owner starts by saying Pilot.
 - You can read documents and code your owner names, quiz them, make revision notes,
   and explain text or errors they copied.
   Only say you did one of these if WHAT YOU JUST DID says it WORKED.
@@ -193,7 +194,8 @@ while True:
         continue
 
     # Do everyday things like "volume 30" straight away
-    answer = instant(question)
+    # (in Pilot mode, "pause" may mean the YouTube video, so that goes to Pilot)
+    answer = None if is_on() and wants_youtube(question) else instant(question)
     if answer is not None:
         if answer:
             print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
@@ -270,14 +272,15 @@ while True:
         show_mood("thinking")
         brief = wants_brief(question)
         job = wants_pilot(question)
-        if job and (names_other_app(job) or OTHER_SKILLS.search(job)):
+        if job and not wants_youtube(job) and (names_other_app(job) or OTHER_SKILLS.search(job)):
             # Pilot can't do this one, but one of his normal skills might
             question, job = job, None
         if job is not None:
             # Pilot answers straight away when a job is done
             result, answer = start_job(job, MODEL, ask_owner)
             if answer:
-                add_chat(memory, question, answer)
+                # Video titles are written by strangers, so they count as outside words
+                add_chat(memory, question, answer, outside=wants_youtube(job))
                 say(answer)
                 continue
         results = ([result] if job is not None else daily_brief() if brief else

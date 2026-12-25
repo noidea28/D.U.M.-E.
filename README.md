@@ -24,7 +24,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 - **Control the Mac:** open apps, change the volume, play music and find files
 - **Help with the day:** reminders, calendar, weather and a morning brief
 - **Help with school and coding:** explain things, summarise files and work through errors
-- **Pilot mode:** click and type in simple apps for me with its own glowing cursor, and ask before anything risky
+- **Pilot mode:** click and type in simple apps, and find and play YouTube videos, with its own glowing cursor. It asks before anything risky
 
 ## How it will look
 
@@ -49,6 +49,7 @@ These are the rules I'm building it around:
 
 - It asks before it sends, buys or deletes anything.
 - It never types passwords, or puts them in an email.
+- On YouTube it can only search, choose and control videos. It can't sign in, comment, subscribe or buy.
 - It can write email drafts, but it can't send them.
 - Pressing Esc twice or moving the mouse stops Pilot.
 - Conversations and voice recordings stay on the Mac.

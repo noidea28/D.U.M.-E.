@@ -16,6 +16,7 @@ from actions import find_app
 from files import run
 from macprograms import get_program
 from orb import set_piloting
+from youtube import Tube, wants_youtube
 
 # The only apps Pilot may touch. Think carefully before adding more. Never add
 # Terminal, System Settings, password apps or anything to do with money.
@@ -160,6 +161,8 @@ def wants_pilot(question):
     match = PILOT.match(question.strip())
     if match:
         return match[1].strip(" .!?")
+    if is_on() and wants_youtube(question) and not question.strip().endswith("?"):
+        return question.strip(" .!?")
     if (is_on() and INSTRUCTION.match(question.strip()) and not OTHER_SKILLS.search(question)
             and not names_other_app(question)):
         return re.sub(r"^(?:now|then|next|and|ok|okay)[\s,]+", "", question.strip(" .!?"), flags=re.IGNORECASE)
@@ -206,7 +209,7 @@ def start_job(job, model, ask_owner):
         return result, result
     result = fly(job, model, ask_owner)
     if result.startswith("WORKED: Pilot finished the job. "):
-        return result, "[happy] Done! " + result.split("the job. ", 1)[1].replace("shows: ", "shows ")
+        return result, "[happy] " + ("" if wants_youtube(job) else "Done! ") + result.split("the job. ", 1)[1].replace("shows: ", "shows ")
     return result, None
 
 
@@ -358,7 +361,8 @@ def names_other_app(job):
 def fly(job, model, ask_owner):
     # Do one job. Gives back what happened, for DUME to tell you.
     global hands, view
-    other = names_other_app(job)
+    tube = wants_youtube(job)
+    other = None if tube else names_other_app(job)
     if other:
         return f"FAILED: Pilot isn't allowed to use {other}. It can only use {', '.join(ALLOWED)}."
     hands, view = Hands(), Show()
@@ -373,7 +377,9 @@ def fly(job, model, ask_owner):
             result = ("FAILED: Pilot needs permission. The owner must turn on DUME in System Settings, "
                       "Privacy and Security, Accessibility, then try again.")
         elif started == "ready":
-            result = follow(job, model, ask_owner)
+            result = Tube(hands, view, model).fly(job) if tube else follow(job, model, ask_owner)
+            if hands.stopped:
+                result = f"STOPPED: Pilot stopped because {hands.stopped}."
         return result
     finally:
         # Green for finished, orange for stopped or stuck. The bar closes itself.

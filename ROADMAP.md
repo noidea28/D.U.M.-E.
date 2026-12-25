@@ -76,4 +76,4 @@ Each stage should work on its own before I start the next one.
 - [x] Help with what's on my screen, only when I ask
 - [ ] Voice ID, so it only answers me (later)
 - [x] Look things up in the news and on Wikipedia, and read web pages
-- [ ] Pilot on YouTube
+- [x] Pilot on YouTube, with a fixed list of safe moves

@@ -116,6 +116,97 @@ static void look(void) {
     CFRelease(front);
 }
 
+// ---- Seeing a web page ----
+
+static AXUIElementRef findPage(AXUIElementRef thing, int depth) {
+    // The part of a browser window that shows the website, without the address bar or tabs
+    if (depth > 14) return NULL;
+    if ([get(thing, kAXRoleAttribute) isEqual:@"AXWebArea"]) return (AXUIElementRef)CFRetain(thing);
+    for (id child in get(thing, kAXChildrenAttribute)) {
+        AXUIElementRef found = findPage((__bridge AXUIElementRef)child, depth + 1);
+        if (found) return found;
+    }
+    return NULL;
+}
+
+static AXUIElementRef frontPage(CGRect *frame) {
+    AXUIElementRef front = AXUIElementCreateApplication(lookedAt);
+    AXUIElementSetMessagingTimeout(front, 3);
+    id window = get(front, kAXFocusedWindowAttribute) ?: get(front, kAXMainWindowAttribute);
+    CFRelease(front);
+    if (!window) return NULL;
+    if (frame) {
+        id corner = get((__bridge AXUIElementRef)window, kAXPositionAttribute);
+        id area = get((__bridge AXUIElementRef)window, kAXSizeAttribute);
+        if (corner) AXValueGetValue((__bridge AXValueRef)corner, kAXValueTypeCGPoint, &frame->origin);
+        if (area) AXValueGetValue((__bridge AXValueRef)area, kAXValueTypeCGSize, &frame->size);
+    }
+    return findPage((__bridge AXUIElementRef)window, 0);
+}
+
+static NSString *address(id value) {
+    if ([value isKindOfClass:NSURL.class]) return [value absoluteString];
+    return [value isKindOfClass:NSString.class] ? value : @"";
+}
+
+static BOOL stillOn(NSString *site) {
+    // Is the front page really on this website, right now?
+    AXUIElementRef page = frontPage(NULL);
+    if (!page) return NO;
+    NSURL *url = [NSURL URLWithString:address(get(page, kAXURLAttribute))];
+    CFRelease(page);
+    NSString *host = url.host.lowercaseString ?: @"";
+    return [url.scheme isEqual:@"https"] && ([host isEqual:site] || [host isEqual:[@"www." stringByAppendingString:site]]);
+}
+
+static void explorePage(AXUIElementRef thing, CGRect frame, int depth, int *visited) {
+    if (depth > 60 || ++*visited > 9000 || things.count >= 220 || stopped) return;
+
+    // Asking for everything at once is much faster on a big page
+    NSArray *wanted = @[(id)kAXRoleAttribute, (id)kAXDescriptionAttribute, (id)kAXTitleAttribute,
+                        (id)kAXPositionAttribute, (id)kAXSizeAttribute, (id)kAXURLAttribute, (id)kAXChildrenAttribute];
+    CFArrayRef answer = NULL;
+    if (AXUIElementCopyMultipleAttributeValues(thing, (__bridge CFArrayRef)wanted, 0, &answer) != kAXErrorSuccess) return;
+    NSArray *values = CFBridgingRelease(answer);
+    BOOL link = [values[0] isEqual:@"AXLink"], button = [values[0] isEqual:@"AXButton"];
+    if (link || button) {
+        NSString *name = words(values[1]);
+        if (!name.length) name = words(values[2]);
+        CGPoint corner = CGPointZero;
+        CGSize size = CGSizeZero;
+        if (CFGetTypeID((__bridge CFTypeRef)values[3]) == AXValueGetTypeID())
+            AXValueGetValue((__bridge AXValueRef)values[3], kAXValueTypeCGPoint, &corner);
+        if (CFGetTypeID((__bridge CFTypeRef)values[4]) == AXValueGetTypeID())
+            AXValueGetValue((__bridge AXValueRef)values[4], kAXValueTypeCGSize, &size);
+        CGPoint middle = CGPointMake(corner.x + size.width / 2, corner.y + size.height / 2);
+        if (name.length && size.width > 1 && size.height > 1 && CGRectContainsPoint(frame, middle))
+            [things addObject:@{@"thing": (__bridge id)thing, @"kind": link ? @"link" : @"button", @"name": name,
+                                @"value": link ? address(values[5]) : @"",
+                                @"box": @[@(corner.x), @(corner.y), @(size.width), @(size.height)],
+                                @"x": @(middle.x), @"y": @(middle.y)}];
+    }
+    if ([values[6] isKindOfClass:NSArray.class])
+        for (id child in values[6]) explorePage((__bridge AXUIElementRef)child, frame, depth + 1, visited);
+}
+
+static void lookAtPage(void) {
+    NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
+    lookedAt = app.processIdentifier;
+    things = [NSMutableArray new];
+    CGRect frame = CGRectZero;
+    AXUIElementRef page = frontPage(&frame);
+    NSString *url = page ? address(get(page, kAXURLAttribute)) : @"";
+    int visited = 0;
+    if (page) {
+        explorePage(page, frame, 0, &visited);
+        CFRelease(page);
+    }
+    NSMutableArray *list = [NSMutableArray new];
+    for (NSDictionary *t in things)
+        [list addObject:@{@"kind": t[@"kind"], @"name": t[@"name"], @"value": t[@"value"], @"box": t[@"box"]}];
+    reply(@{@"app": app.localizedName ?: @"", @"url": url, @"things": list});
+}
+
 // ---- Doing ----
 
 static void post(CGEventRef event) {
@@ -198,10 +289,23 @@ static void obey(NSDictionary *command) {
     NSString *what = command[@"do"];
     if (stopped) return reply(@{@"problem": @"stopped"});
     if ([what isEqual:@"look"]) return look();
+    if ([what isEqual:@"look at page"]) return lookAtPage();
 
     // Only act on the app we last looked at. If another one came forward, look again first.
     if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != lookedAt)
         return reply(@{@"problem": @"a different app came to the front"});
+
+    // In a browser, check the website again right before every single step
+    NSString *site = command[@"site"];
+    if (site && !stillOn(site)) return reply(@{@"problem": @"the page isn't on that website any more"});
+    if (site && [what isEqual:@"key"]) {
+        AXUIElementRef front = AXUIElementCreateApplication(lookedAt);
+        id focused = get(front, kAXFocusedUIElementAttribute);
+        CFRelease(front);
+        NSString *role = focused ? get((__bridge AXUIElementRef)focused, kAXRoleAttribute) : @"";
+        if ([role isEqual:@"AXTextField"] || [role isEqual:@"AXTextArea"])
+            return reply(@{@"problem": @"a text box is selected"});
+    }
     NSString *problem = @"unknown command";
     if ([what isEqual:@"click"]) problem = click([command[@"number"] intValue]);
     else if ([what isEqual:@"type"]) problem = typeWords(command[@"text"]);
