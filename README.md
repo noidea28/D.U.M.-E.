@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 8 done.** Only email is left. You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, quizzes me on my own notes, clicks and types in simple apps when I say "Pilot", and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. **[Set it up on your own Mac](SETUP.md)**, or follow along in the [roadmap](ROADMAP.md).
+> **Status: all eight stages done!** You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, reads my email and writes drafts, quizzes me on my own notes, clicks and types in simple apps when I say "Pilot", and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. **[Set it up on your own Mac](SETUP.md)**, or follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -47,7 +47,8 @@ A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, 
 These are the rules I'm building it around:
 
 - It asks before it sends, buys or deletes anything.
-- It never types passwords.
+- It never types passwords, or puts them in an email.
+- It can write email drafts, but it can't send them.
 - Pressing Esc twice or moving the mouse stops Pilot.
 - Conversations and voice recordings stay on the Mac.
 - Weather, email and web search need the internet. The AI itself doesn't.

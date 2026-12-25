@@ -51,7 +51,7 @@ Each stage should work on its own before I start the next one.
 - [x] Reminders, and reading my calendar
 - [x] Weather and a morning brief
 - [x] Know the real time
-- [ ] Read and draft emails, but never send them by itself
+- [x] Read and draft emails, but never send them by itself
 
 ## Stage 7: School and coding
 

@@ -9,7 +9,9 @@ from urllib.parse import quote
 # Our own file, daily.py, for the weather, reminders and calendar
 from daily import add_reminder, get_weather, list_events, list_reminders, set_home_town
 
-# Our own files: files.py finds documents, and study.py reads them and quizzes you
+# Our own files: emails.py reads email, files.py finds documents, and study.py
+# reads them and quizzes you
+from emails import NO_SECRETS, PRIVATE, REPLYING, current, draft_reply, list_emails, read_email, write_draft
 from files import SAFE_FILES, find_file, run
 from study import make_notes, quiz_me, read_copied, read_file
 
@@ -160,6 +162,16 @@ ACTIONS = {
                               "Write unclear if they gave no time"}, "go"),
     "list_events": (list_events, "Read out what is on the owner's calendar, such as lessons, plans and appointments",
                     {"day": "today, tomorrow, or a day such as friday"}, "go"),
+    "list_emails": (list_emails, "Check the owner's inbox and say who has emailed", {"which": ["new", "all"]}, "go"),
+    "read_email": (read_email, "Read one email, to say what it says or answer a question about it. "
+                   "Not for replying",
+                   {"which": "Who sent it or what it's about, or it if they mean the email you just read"}, "go"),
+    "draft_reply": (draft_reply, "Write a draft reply to an email. Use this when they say reply, or tell him, her "
+                    "or them something, or say yes or no to an email. This never sends it",
+                    {"which": "Who sent it or what it's about, or it if they mean the email you just read",
+                     "say": "What the owner wants to say"}, "go"),
+    "write_draft": (write_draft, "Write a draft of a new email. This never sends it",
+                    {"about": "The subject, in a few words", "say": "What the owner wants to say"}, "go"),
     "read_file": (read_file, "Read one of the owner's documents or code files yourself, to summarise it, "
                   "explain it, find mistakes in it or answer a question about it. For example, my marks code",
                   {"name": "Words from the file's name, or it if they mean the file you just read"}, "go"),
@@ -193,6 +205,9 @@ def do_action(name, details, ask_owner, question=""):
     # Check an action, ask you first if it's risky, then do it
     if name not in ACTIONS:
         return f"FAILED: {name} is not something DUME can do."
+    # "Tell him yes" means answer the email he just read, not read it again
+    if name in ("read_email", "list_emails") and current and REPLYING.search(question):
+        name, details = "draft_reply", {"which": "it", "say": question}
     action, _, needs, safety = ACTIONS[name]
     details = {key: str(details.get(key, "")).strip()[:200] for key in needs}
     if not all(details.values()):
@@ -201,9 +216,11 @@ def do_action(name, details, ask_owner, question=""):
         what = name.split("_")[0] + " " + " ".join(details.values())
         if not ask_owner(f"You want me to {what}. Shall I?"):
             return f"NOT DONE: you asked first, and your owner said no. So you did not {what}."
-    # Reminders also look at your own words, to check you really gave a time
-    if name == "add_reminder":
+    # Look at your own words too: did you give a time, or mention something secret?
+    if name in ("add_reminder", "list_emails"):
         details["question"] = question
+    if name in ("draft_reply", "write_draft") and PRIVATE.search(question):
+        return NO_SECRETS
     try:
         return action(**details)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as problem:

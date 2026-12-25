@@ -71,7 +71,7 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 | Documents, Desktop and Downloads | His own files, and finding documents you ask for |
 | Camera | One photo when you ask him to look at something. It's deleted straight away |
 | Calendars | Reading out your events. He can't change them |
-| Automation | Controlling Spotify, adding reminders and closing apps |
+| Automation | Controlling Spotify, adding reminders, closing apps, and reading email and opening drafts in Apple's Mail app. He can't send email |
 | Accessibility | Pilot, which clicks and types for you. This is a powerful permission, so only turn it on if you want Pilot |
 
 ## Things to say
@@ -81,6 +81,7 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 - "Remind me to do my homework at 6"
 - "What am I holding?"
 - "Quiz me on my science notes"
+- "Any new emails?" (needs your account in Apple's Mail app)
 - "Remember my favourite colour is green", then "Show me your brain"
 - "Add the wake word hello robot"
 - "Pilot, open Calculator and add 12 and 30"

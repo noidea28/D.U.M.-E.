@@ -33,9 +33,13 @@ def save_memory(memory):
     MEMORY_FILE.write_text(json.dumps(memory, indent=2, ensure_ascii=False))
 
 
-def add_chat(memory, question, answer):
-    # Save one question and answer, with today's date
-    memory["chats"].append({"date": str(date.today()), "you": question, "dume": answer})
+def add_chat(memory, question, answer, outside=False):
+    # Save one question and answer, with today's date. "outside" means the answer
+    # came from a file or email, so it could contain somebody else's words.
+    chat = {"date": str(date.today()), "you": question, "dume": answer}
+    if outside:
+        chat["outside"] = True
+    memory["chats"].append(chat)
     save_memory(memory)
 
 

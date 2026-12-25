@@ -73,6 +73,7 @@ Rules:
 - You can also open and close apps, open documents and websites, change the volume, control Spotify,
   check the weather, read the calendar, and add and read reminders.
   You can't add anything to the calendar, but you can offer a reminder instead.
+- You can read your owner's emails and open draft emails, but you can never send one.
 - You can control a few simple apps, but only when your owner starts by saying Pilot.
 - You can read documents and code your owner names, quiz them, make revision notes,
   and explain text or errors they copied.
@@ -106,14 +107,18 @@ def choose_actions(question, memory):
     # Decide whether you asked for something to be done on the Mac. This step has
     # no personality or old jokes in it, so DUME can't just pretend he did it.
     last = memory["chats"][-1] if memory["chats"] else None
-    before = (f"Just before this, the owner said: {last['you']}\n"
-              f"The assistant answered: {last['dume']}\n") if last else ""
+    before = f"Just before this, the owner said: {last['you']}\n" if last else ""
+    if last and not last.get("outside"):
+        # Words from a file or email are never shown here, where DUME picks an action
+        before += f"The assistant answered: {last['dume']}\n"
     reply = ollama.chat(model=MODEL, think=False, tools=TOOLS, messages=[
         {"role": "system", "content":
             "You choose tools for a Mac assistant. Use tools only if the owner's new message "
             "asks for something to be done on the Mac right now. Use one tool for each thing they asked for. "
             "If they are chatting, asking a question, or want something none of the tools can do, "
-            "don't use a tool and only write: NONE. Never use a different tool as a replacement."},
+            "don't use a tool and only write: NONE. Never use a different tool as a replacement.\n"
+            "Email examples: 'any new emails' is list_emails. 'What did Sam want' is read_email. Just after an email, "
+            "'tell him yes' or 'say I can't come' is draft_reply with which set to it."},
         {"role": "user", "content": f"It is now {datetime.now():%A %Y-%m-%d %H:%M}.\n" + before +
             "The owner's new message: " + question},
     ], options={"num_predict": 200, "num_ctx": 8192, "temperature": 0})
@@ -206,6 +211,8 @@ while True:
     # Put together his personality, his memories and the new question
     messages = build_messages(PERSONALITY, memory, question)
 
+    reading = emailing = False
+
     # If you asked him to look at something, take one photo and add it
     if wants_look(question):
         print("DUME: Let me take a look...")
@@ -238,6 +245,7 @@ while True:
             continue
         # When he has read a file, leave out old chats to make room for it
         reading = any("\nEND OF " in result for result in results)
+        emailing = any("\nEND OF EMAIL" in result for result in results)
         if reading:
             messages = build_messages(PERSONALITY, {**memory, "chats": []}, question)
         messages[-1]["content"] += "\n\nWHAT YOU JUST DID\n" + (
@@ -254,7 +262,9 @@ while True:
     failed = not answer
     if answer:
         # Save this question and answer for next time
-        add_chat(memory, question, answer)
+        # What's in your emails isn't kept in his memory
+        kept = "[happy] I read you your email." if emailing else answer
+        add_chat(memory, question, kept, outside=reading)
     else:
         answer = "[sigh] Sorry, I got my wires crossed. Please ask me again."
 
