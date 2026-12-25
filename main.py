@@ -183,8 +183,8 @@ while True:
         show_mood("thinking")
         photo = take_photo()
         if not photo:
-            answer = ("[sigh] I couldn't use the camera. Check that it's allowed in "
-                      "System Settings, under Privacy and Security, then Camera.")
+            answer = ("[sigh] I couldn't use the camera. If your Mac just asked you, click Allow "
+                      "and ask me again. Otherwise, check Camera in Privacy and Security settings.")
             print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
             speak(answer)
             continue

@@ -1,12 +1,13 @@
 # DUME's eyes: takes one photo, only when you ask him to look at something
 import re
-import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-# ffmpeg is the free program that takes the photo
-FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+# DUME's own small camera program, and where the finished version is kept
+SOURCE = Path(__file__).parent / "camera.m"
+CAMERA = Path.home() / "Library" / "Application Support" / "DUME" / "camera"
 
 # The camera only comes on when you say something like these
 ASKING_TO_LOOK = re.compile(
@@ -37,32 +38,35 @@ def wants_look(question):
     return bool(ASKING_TO_LOOK.search(question) or MISHEARD.search(question))
 
 
-def find_camera():
-    # Choose the normal camera, and never the screen or the desk view
-    found = subprocess.run([FFMPEG, "-hide_banner", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
-                           capture_output=True, text=True).stderr
-    cameras = re.findall(r"\] \[\d+\] (.+)", found.split("audio devices")[0])
-    cameras = [c for c in cameras if "Capture screen" not in c and "Desk View" not in c]
-    built_in = [c for c in cameras if "MacBook" in c or "FaceTime" in c]
-    return (built_in or cameras or [None])[0]
+def get_camera():
+    # Build DUME's camera program the first time, or again if camera.m changes
+    if CAMERA.exists() and CAMERA.stat().st_mtime > SOURCE.stat().st_mtime:
+        return CAMERA
+    CAMERA.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["clang", "-fobjc-arc", "-O2", "-framework", "Foundation", "-framework", "AVFoundation",
+                    "-framework", "CoreImage", "-framework", "CoreMedia", "-framework", "CoreVideo",
+                    "-framework", "CoreGraphics", str(SOURCE), "-o", str(CAMERA)],
+                   check=True, capture_output=True, text=True, timeout=60)
+    return CAMERA
 
 
 def take_photo():
     # Take one photo and give it back, or None if the camera didn't work
     try:
-        camera = find_camera()
-        if not camera:
-            return None
-
         # The photo goes in a temporary folder that deletes itself straight away
         with tempfile.TemporaryDirectory() as folder:
             photo = Path(folder) / "photo.jpg"
-            # Run the camera for a moment so it can adjust to the light, and keep
-            # only the last picture, shrunk so that Gemma can read it quickly
-            subprocess.run([FFMPEG, "-loglevel", "error", "-f", "avfoundation", "-framerate", "30",
-                            "-i", camera + ":none", "-t", "1.5", "-vf", "scale=1024:-2",
-                            "-q:v", "3", "-update", "1", "-y", str(photo)],
-                           capture_output=True, timeout=20)
-            return photo.read_bytes() if photo.exists() else None
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+            # The long wait is for the first time, when your Mac asks for permission
+            done = subprocess.run([str(get_camera()), str(photo)],
+                                  capture_output=True, text=True, timeout=80)
+            if done.returncode == 0 and photo.exists():
+                return photo.read_bytes()
+            problem = done.stderr.strip()
+    except subprocess.CalledProcessError as error:
+        problem = "couldn't build the camera program: " + error.stderr.strip()[-300:]
+    except (OSError, subprocess.TimeoutExpired) as error:
+        problem = str(error)
+
+    # The DUME app keeps these notes in DUME-memory/problems.txt
+    print("Camera problem:", problem, file=sys.stderr, flush=True)
+    return None
