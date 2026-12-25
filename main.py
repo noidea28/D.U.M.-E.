@@ -13,6 +13,9 @@ from memory import load_memory, add_chat, update_summary, forget, build_messages
 # Our own file, brain.py, which draws everything DUME has learned
 from brain import show_brain
 
+# Our own file, orb.py, which shows DUME's orb on the desktop
+from orb import start_orb, show_mood
+
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
 
@@ -48,6 +51,7 @@ memory = load_memory()
 
 def ask_gemma(messages):
     # Ask Gemma for a reply, and try once more if something goes wrong
+    show_mood("thinking")
     for attempt in range(2):
         # think=False makes it answer faster, num_predict stops it rambling forever,
         # and num_ctx is how much it can read at once
@@ -63,6 +67,7 @@ def ask_gemma(messages):
     return None
 
 
+start_orb()
 print("DUME is ready. Type quit to stop.")
 
 # Keep chatting until the user quits
@@ -92,11 +97,13 @@ while True:
         print("DUME:", answer)
         speak(answer)
         update_summary(memory, ask_gemma)
+        show_mood("idle")
         continue
 
     # "show brain" opens a picture of everything DUME has learned
     if re.match(r"(please |can i |let me |can you )*(show|see|open)\b.*\bbrain\b", question.lower()):
         print("DUME: Let me open up my head...")
+        show_mood("thinking")
         count, finished = show_brain(memory, MODEL)
         answer = f"Here is my brain. I know {count} things."
         if not finished:
@@ -114,11 +121,13 @@ while True:
 
     # Send it all to Gemma and wait for a reply
     answer = ask_gemma(messages)
+    failed = not answer
     if answer:
         # Save this question and answer for next time
         add_chat(memory, question, answer)
     else:
         answer = "[sigh] Sorry, I got my wires crossed. Please ask me again."
+
 
     # Show the answer without the mood tag, then say it out loud
     print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
@@ -126,3 +135,4 @@ while True:
 
     # When enough old chats have built up, add them to his summary
     update_summary(memory, ask_gemma)
+    show_mood("error" if failed else "idle")

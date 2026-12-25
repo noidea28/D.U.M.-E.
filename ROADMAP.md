@@ -19,12 +19,13 @@ Each stage should work on its own before I start the next one.
 
 ## Stage 2: The orb
 
-- [ ] Draw the gold 3D hologram
-- [ ] Add idle, listening, thinking, speaking and error states
-- [ ] Make it ripple with the voice
+- [x] Draw the gold 3D hologram
+- [x] Add idle, listening, thinking, speaking and error states
+- [x] Make it ripple with the voice
 
 ## Stage 3: Hearing
 
+- [ ] Show the listening state on the orb
 - [ ] Turn speech into text offline
 - [ ] Add the "Dume" wake word
 - [ ] Stop talking when I say "Dume, stop"

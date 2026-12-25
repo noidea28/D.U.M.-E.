@@ -18,6 +18,9 @@ logging.disable(logging.WARNING)
 import numpy as np
 from mlx_audio.tts.utils import load_model
 
+# Our own file, orb.py, which moves the orb
+from orb import show_mood
+
 # The folder that holds George's voice
 VOICE_FOLDER = Path.home() / "Documents" / "DUME-voice"
 
@@ -44,6 +47,14 @@ def save_sound(sound, rate, file):
         wav.writeframes((np.clip(sound, -1, 1) * 32767).astype(np.int16).tobytes())
 
 
+def measure_loudness(sound, rate):
+    # Measure how loud each moment is, from 0 to 1, so the orb can follow it
+    step = rate // 30
+    loud = [float(np.sqrt(np.mean(sound[i:i + step] ** 2))) for i in range(0, len(sound), step)]
+    loudest = max(loud) or 1
+    return [round(value / loudest, 2) for value in loud]
+
+
 def speak(text):
     player = None
     ends_at = 0
@@ -62,6 +73,7 @@ def speak(text):
             # runs separately, so getting the next piece ready can't cause static.
             time.sleep(max(0, ends_at - time.time()))
             player = subprocess.Popen(["afplay", str(file)])
+            show_mood("speaking", measure_loudness(sound, parts[0].sample_rate))
 
             # Work out when it will end, plus a short pause between sentences
             ends_at = time.time() + len(sound) / parts[0].sample_rate + 0.2
@@ -69,3 +81,4 @@ def speak(text):
         # Wait until DUME has finished talking
         if player:
             player.wait()
+    show_mood("idle")

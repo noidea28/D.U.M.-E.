@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 1 done.** You can chat with D.U.M.-E. by typing, and it answers out loud in character. It remembers old chats, and can show what it has learned as a 3D brain. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 2 done.** You can chat with D.U.M.-E. by typing, and it answers out loud in character. It remembers old chats, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -26,7 +26,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## How it will look
 
-A glowing gold hologram made of lines, dots and broken rings. It will react as D.U.M.-E. listens, thinks and speaks, and turn blue whenever Pilot has control.
+A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. Later, it will react when D.U.M.-E. listens, and turn blue whenever Pilot has control.
 
 ## Planned tools
 
