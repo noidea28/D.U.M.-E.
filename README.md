@@ -17,7 +17,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 ## What it will do
 
 - **Talk:** a jokey British voice with real expression, and my own wake words
-- **See:** look at what I'm holding up, only when I ask
+- **See:** look at what I'm holding up, or the window I'm using, only when I ask
 - **Think privately:** the AI model runs on my Mac, not in the cloud
 - **Remember:** keep facts and old chats on my Mac, and show them as a glowing 3D brain when I ask
 - **Control the Mac:** open apps, change the volume, play music and find files

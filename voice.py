@@ -22,6 +22,9 @@ from mlx_audio.tts.utils import load_model
 # Our own file, orb.py, which moves the orb
 from orb import show_mood
 
+# Where the sounds of common replies are kept
+SAVED = Path.home() / "Library" / "Application Support" / "DUME" / "sounds"
+
 # The folder that holds George's voice
 VOICE_FOLDER = Path.home() / "Documents" / "DUME-voice"
 
@@ -67,8 +70,37 @@ def stop_talking():
         player.terminate()
 
 
-def speak(text):
+def make_sound(text):
+    # Turn some words into sound (the "with" line hides extra messages)
+    with contextlib.redirect_stdout(io.StringIO()):
+        parts = list(model.generate(text=text, split_pattern=None))
+    return np.concatenate([np.array(part.audio).reshape(-1) for part in parts]), parts[0].sample_rate
+
+
+def saved_sound(text):
+    # Where the sound for a short, common reply is kept, such as "Paused."
+    name = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60]
+    return SAVED / (name + ".wav")
+
+
+def speak(text, keep=False):
+    # keep means save the sound, so next time he can say it straight away
     global player
+    if keep and not re.search(r"\d", text) and len(split_text(text)) == 1:
+        file = saved_sound(text)
+        if not file.exists():
+            SAVED.mkdir(parents=True, exist_ok=True)
+            sound, rate = make_sound(text)
+            save_sound(sound, rate, file)
+        with wave.open(str(file)) as wav:
+            rate = wav.getframerate()
+            sound = np.frombuffer(wav.readframes(wav.getnframes()), np.int16) / 32768
+        stopped.clear()
+        player = subprocess.Popen(["afplay", str(file)])
+        show_mood("speaking", measure_loudness(sound, rate))
+        player.wait()
+        show_mood("idle")
+        return
     player = None
     ends_at = 0
     stopped.clear()
@@ -76,22 +108,19 @@ def speak(text):
     # Keep the sound files in a temporary folder that deletes itself afterwards
     with tempfile.TemporaryDirectory() as folder:
         for number, piece in enumerate(split_text(text)):
-            # Turn this piece into sound (the "with" line hides extra messages)
-            with contextlib.redirect_stdout(io.StringIO()):
-                parts = list(model.generate(text=piece, split_pattern=None))
-            sound = np.concatenate([np.array(part.audio).reshape(-1) for part in parts])
+            sound, rate = make_sound(piece)
             file = Path(folder) / f"{number}.wav"
-            save_sound(sound, parts[0].sample_rate, file)
+            save_sound(sound, rate, file)
 
             # Let the last piece finish, then play this one. The Mac's own player
             # runs separately, so getting the next piece ready can't cause static.
             if stopped.wait(max(0, ends_at - time.time())):
                 break
             player = subprocess.Popen(["afplay", str(file)])
-            show_mood("speaking", measure_loudness(sound, parts[0].sample_rate))
+            show_mood("speaking", measure_loudness(sound, rate))
 
             # Work out when it will end, plus a short pause between sentences
-            ends_at = time.time() + len(sound) / parts[0].sample_rate + 0.2
+            ends_at = time.time() + len(sound) / rate + 0.2
 
         # Wait until DUME has finished talking
         if player:

@@ -31,6 +31,12 @@ from hearing import on_stop, start_hearing, start_listening_now, next_message, w
 # Our own file, seeing.py, which takes a photo when you ask DUME to look
 from seeing import wants_look, take_photo, LOOK
 
+# Our own file, screen.py, which looks at your front window when you ask
+import screen
+
+# Our own file, instant.py, for everyday commands that don't need the AI
+from instant import instant
+
 # Our own file, actions.py, which holds everything DUME may do on your Mac
 from actions import TOOLS, do_action
 
@@ -70,6 +76,7 @@ Rules:
   If something isn't there, say you don't remember it.
 - The owner may be speaking out loud, so ignore small mishearings.
 - You can chat, and look through the camera when your owner asks you to look at something.
+- You can look at the window on your owner's screen when they ask about their screen.
 - You can also open and close apps, open documents and websites, change the volume, control Spotify,
   check the weather, read the calendar, and add and read reminders.
   You can't add anything to the calendar, but you can offer a reminder instead.
@@ -175,6 +182,14 @@ while True:
         speak(answer)
         continue
 
+    # Do everyday things like "volume 30" straight away
+    answer = instant(question)
+    if answer is not None:
+        if answer:
+            print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+            speak(answer, keep=True)
+        continue
+
     # "forget ..." removes matching memories, without asking Gemma
     if question.lower().startswith("forget "):
         topic = question[7:].strip(" .!").removeprefix("that ")
@@ -211,10 +226,22 @@ while True:
     # Put together his personality, his memories and the new question
     messages = build_messages(PERSONALITY, memory, question)
 
-    reading = emailing = False
+    reading = emailing = watching = False
+
+    # If you asked about your screen, look at the front window
+    if screen.wants_screen(question):
+        show_mood("thinking")
+        picture, words, problem = screen.look_at_screen()
+        if problem:
+            say(problem)
+            continue
+        messages = build_messages(PERSONALITY + screen.LOOK, {**memory, "chats": []}, question)
+        messages[-1]["content"] += "\n\nTHE WINDOW ON THE SCREEN\n" + words + "\nEND OF WINDOW"
+        messages[-1]["images"] = [picture]
+        reading = watching = True
 
     # If you asked him to look at something, take one photo and add it
-    if wants_look(question):
+    elif wants_look(question):
         print("DUME: Let me take a look...")
         show_mood("thinking")
         photo = take_photo()
@@ -273,8 +300,9 @@ while True:
     failed = not answer
     if answer:
         # Save this question and answer for next time
-        # What's in your emails isn't kept in his memory
-        kept = "[happy] I read you your email." if emailing else answer
+        # What's in your emails and on your screen isn't kept in his memory
+        kept = ("[happy] I read you your email." if emailing else
+                "[happy] I looked at your screen and helped with it." if watching else answer)
         add_chat(memory, question, kept, outside=reading)
     else:
         answer = "[sigh] Sorry, I got my wires crossed. Please ask me again."

@@ -69,3 +69,11 @@ Each stage should work on its own before I start the next one.
 - [x] Give Pilot its own cursor and a status bar, so I can see every step
 - [x] Pilot mode, for giving one job after another
 - [ ] Let Pilot use more apps, once it's proven reliable
+
+## Next: catching up with OpenUltron
+
+- [x] Instant commands that don't need the AI
+- [x] Help with what's on my screen, only when I ask
+- [ ] Voice ID, so it only answers me
+- [ ] Read news and search results, and answer from them
+- [ ] Pilot on YouTube
