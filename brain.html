@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DUME's brain</title>
+<style>
+  :root { --bg: #0b0805; --gold: #ffb347; --pale: #ffe6bd; --dim: #b08a55; --line: #3a2a16; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--pale);
+         font: 15px/1.5 "Avenir Next", system-ui, sans-serif; overflow: hidden; }
+  #view { flex: 1; position: relative; min-width: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas.dragging { cursor: grabbing; }
+  #title { position: absolute; left: 28px; top: 22px; pointer-events: none; }
+  h1 { margin: 0; font-size: 26px; font-weight: 600; }
+  #count { color: var(--dim); }
+  #detail { position: absolute; left: 28px; right: 28px; bottom: 24px; max-width: 520px; min-height: 56px;
+            pointer-events: none; }
+  #detail strong { display: block; font-size: 19px; color: var(--gold); }
+  aside { width: 310px; padding: 22px; overflow-y: auto; border-left: 1px solid var(--line); }
+  h2 { margin: 20px 0 4px; font-size: 14px; font-weight: 600; color: var(--gold); }
+  aside h2:first-child { margin-top: 0; }
+  aside p { margin: 0; color: var(--dim); }
+  aside button { display: block; width: 100%; padding: 5px 8px; border: 0; border-radius: 5px; background: none;
+                 color: var(--pale); font: inherit; text-align: left; cursor: pointer; }
+  aside button:hover, aside button.on { background: var(--line); }
+  button:focus-visible { outline: 2px solid var(--gold); }
+  @media (max-width: 700px) { body { flex-direction: column; } aside { width: auto; height: 38vh; border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="view">
+  <canvas id="brain" aria-label="3D picture of everything DUME has learned. The same things are in the list."></canvas>
+  <div id="title"><h1>DUME's brain</h1><div id="count"></div></div>
+  <div id="detail" aria-live="polite"></div>
+</div>
+<aside id="list"></aside>
+
+<script>
+// brain.py swaps this for DUME's real memories
+const data = /*DATA*/null || { things: [], chats: 0, summary: "" };
+
+const canvas = document.getElementById("brain"), pen = canvas.getContext("2d");
+const detail = document.getElementById("detail"), list = document.getElementById("list");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let picked = null, spinX = -0.25, spinY = 0, drag = null, moved = 0, width, height;
+
+// Spread points evenly over a ball
+function onBall(i, total, size) {
+  const y = total === 1 ? 0 : 1 - 2 * (i + 0.5) / total, ring = Math.sqrt(1 - y * y), turn = i * 2.39996;
+  return { x: Math.cos(turn) * ring * size, y: y * size, z: Math.sin(turn) * ring * size };
+}
+
+// Make the dots: DUME in the middle, then each group, then the things in it
+const dots = [{ name: "DUME", detail: "Everything I know connects back to here.", x: 0, y: 0, z: 0, size: 13, kind: "core" }];
+const lines = [];
+const groups = [...new Set(data.things.map(t => t.group))];
+groups.forEach((group, g) => {
+  const things = data.things.filter(t => t.group === group);
+  const hub = { name: group, detail: things.length + (things.length === 1 ? " thing" : " things") + " in this group.",
+                ...onBall(g, groups.length, 0.56), size: 8, kind: "group" };
+  dots.push(hub);
+  lines.push([dots[0], hub]);
+  things.forEach((thing, i) => {
+    const p = onBall(i, things.length, 0.3 + Math.min(things.length, 30) * 0.004);
+    const dot = { ...thing, x: hub.x * 1.3 + p.x, y: hub.y * 1.3 + p.y, z: hub.z * 1.3 + p.z, size: 4.5, kind: "thing" };
+    dots.push(dot);
+    lines.push([hub, dot]);
+  });
+});
+
+// Join two things when one mentions the other
+const things = dots.filter(d => d.kind === "thing");
+for (const a of things) for (const b of things)
+  if (a !== b && a.name.length > 2 && (" " + b.detail.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ") + " ").includes(" " + a.name.toLowerCase() + " "))
+    lines.push([a, b, true]);
+
+// Faint dust and broken rings, to look like a hologram
+const dust = Array.from({ length: 420 }, (_, i) => onBall(i, 420, 1.02));
+const rings = [[1.12, 0.3, 0.2], [1.2, -0.9, 1.1], [1.27, 1.2, 2.3]];
+
+function turn(p) {
+  const cy = Math.cos(spinY), sy = Math.sin(spinY), cx = Math.cos(spinX), sx = Math.sin(spinX);
+  const x = p.x * cy + p.z * sy, z1 = p.z * cy - p.x * sy, y = p.y * cx - z1 * sx, z = p.y * sx + z1 * cx;
+  const near = 3 / (3 - z), scale = Math.min(width, height) * 0.36;
+  return { x: width / 2 + x * near * scale, y: height / 2 + y * near * scale, z, near };
+}
+
+function draw() {
+  pen.clearRect(0, 0, width, height);
+  pen.globalCompositeOperation = "lighter";
+  for (const p of dust) {
+    const s = turn(p);
+    pen.fillStyle = `rgba(255,170,70,${0.08 + 0.16 * (s.z + 1)})`;
+    pen.fillRect(s.x, s.y, 1.4 * s.near, 1.4 * s.near);
+  }
+  rings.forEach(([size, tilt, start], r) => {
+    for (let part = 0; part < 3; part++) {
+      pen.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const a = start + part * 2.1 + i * 0.055 + spinY * (r - 1) * 0.6;
+        const s = turn({ x: Math.cos(a) * size, y: Math.sin(a) * Math.sin(tilt) * size, z: Math.sin(a) * Math.cos(tilt) * size });
+        i ? pen.lineTo(s.x, s.y) : pen.moveTo(s.x, s.y);
+      }
+      pen.strokeStyle = "rgba(255,179,71,0.3)"; pen.lineWidth = 1.2; pen.stroke();
+    }
+  });
+
+  for (const d of dots) d.at = turn(d);
+  for (const [a, b, cross] of lines) {
+    const lit = picked && (a === picked || b === picked);
+    pen.beginPath(); pen.moveTo(a.at.x, a.at.y); pen.lineTo(b.at.x, b.at.y);
+    pen.strokeStyle = lit ? "rgba(255,230,189,0.95)" : cross ? "rgba(255,120,60,0.55)" : "rgba(255,179,71,0.28)";
+    pen.lineWidth = lit ? 1.8 : 1; pen.stroke();
+  }
+
+  // Draw far dots first, so near ones end up on top
+  pen.textAlign = "center";
+  for (const d of [...dots].sort((a, b) => a.at.z - b.at.z)) {
+    const { x, y, z, near } = d.at, size = d.size * near * (d === picked ? 1.5 : 1), fade = Math.min(1, 0.55 + 0.4 * (z + 1) / 2);
+    const glow = pen.createRadialGradient(x, y, 0, x, y, size * 3.2);
+    glow.addColorStop(0, `rgba(255,240,215,${fade})`);
+    glow.addColorStop(0.3, `rgba(255,170,60,${fade * 0.75})`);
+    glow.addColorStop(1, "rgba(255,120,20,0)");
+    pen.fillStyle = glow; pen.beginPath(); pen.arc(x, y, size * 3.2, 0, 7); pen.fill();
+    if (d.kind !== "thing" || d === picked || things.length <= 40 || z > 0.35) {
+      pen.font = `${d.kind === "thing" ? 500 : 600} ${d.kind === "thing" ? 12.5 : 14.5}px "Avenir Next", system-ui, sans-serif`;
+      pen.fillStyle = d.kind === "group" ? `rgba(255,179,71,${fade})` : `rgba(255,230,189,${fade})`;
+      pen.fillText(d.name, x, y + size * 1.6 + 14);
+    }
+  }
+  pen.globalCompositeOperation = "source-over";
+}
+
+function pick(dot) {
+  picked = dot;
+  detail.replaceChildren();
+  if (dot) {
+    const name = document.createElement("strong");
+    name.textContent = dot.name;
+    detail.append(name, dot.detail);
+  } else if (things.length) {
+    detail.textContent = "Drag to turn my brain. Click a dot to see what I know.";
+  }
+  for (const b of list.querySelectorAll("button")) b.classList.toggle("on", b.dot === dot);
+  draw();
+}
+
+// The list on the side
+function addText(tag, text) { const e = document.createElement(tag); e.textContent = text; list.append(e); return e; }
+for (const group of groups) {
+  addText("h2", group);
+  for (const dot of things.filter(t => t.group === group)) {
+    const b = addText("button", dot.name);
+    b.dot = dot; b.title = dot.detail; b.onclick = () => pick(dot);
+  }
+}
+if (data.summary) { addText("h2", "Summary of older chats"); addText("p", data.summary); }
+if (!things.length) { addText("h2", "Nothing here yet"); addText("p", "Chat with me for a while, or tell me to remember something. Then ask to see my brain again."); }
+document.getElementById("count").textContent =
+  `${things.length} ${things.length === 1 ? "thing" : "things"} learned from ${data.chats} ${data.chats === 1 ? "chat" : "chats"}`;
+
+// Mouse and trackpad
+canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add("dragging"); };
+canvas.onpointermove = e => {
+  if (!drag) return;
+  const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+  moved += Math.abs(dx) + Math.abs(dy); spinY += dx * 0.006;
+  spinX = Math.max(-1.4, Math.min(1.4, spinX - dy * 0.006)); drag = [e.clientX, e.clientY]; draw();
+};
+canvas.onpointercancel = () => { drag = null; canvas.classList.remove("dragging"); };
+canvas.onpointerup = e => {
+  canvas.onpointercancel();
+  if (moved > 5) return;
+  const box = canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  const near = dots.map(d => [Math.hypot(d.at.x - x, d.at.y - y), d]).sort((a, b) => a[0] - b[0])[0];
+  pick(near[0] < 24 ? near[1] : null);
+};
+
+function resize() {
+  const box = canvas.getBoundingClientRect(), sharp = devicePixelRatio || 1;
+  width = box.width; height = box.height;
+  canvas.width = width * sharp; canvas.height = height * sharp;
+  pen.setTransform(sharp, 0, 0, sharp, 0, 0); draw();
+}
+addEventListener("resize", resize);
+resize(); pick(null);
+
+// Turn slowly, but hold still while something is picked
+function spin() { if (!drag && !picked) { spinY += 0.0022; draw(); } requestAnimationFrame(spin); }
+if (!calm) spin();
+</script>
+</body>
+</html>

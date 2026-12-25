@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 1.** You can chat with D.U.M.-E. by typing, and it answers out loud in character. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 1 done.** You can chat with D.U.M.-E. by typing, and it answers out loud in character. It remembers old chats, and can show what it has learned as a 3D brain. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -18,6 +18,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 - **Talk:** a jokey British voice with real expression, and a "Dume" wake word
 - **Think privately:** the AI model runs on my Mac, not in the cloud
+- **Remember:** keep facts and old chats on my Mac, and show them as a glowing 3D brain when I ask
 - **Control the Mac:** open apps, change the volume, play music and find files
 - **Help with the day:** reminders, calendar, weather and a morning brief
 - **Help with school and coding:** explain things, summarise files and work through errors

@@ -13,9 +13,9 @@ Each stage should work on its own before I start the next one.
 
 - [x] Chat by typing, using a local AI model
 - [x] Give it the D.U.M.-E. personality, with plenty of jokes
-- [ ] Block risky actions in code until I say yes
 - [x] Speak its answers out loud, with a mood to match the moment
-- [ ] Remember old chats and important facts, stored only on my Mac
+- [x] Remember old chats and important facts, stored only on my Mac
+- [x] Show everything it has learned as a 3D brain, only when I ask
 
 ## Stage 2: The orb
 
@@ -31,6 +31,7 @@ Each stage should work on its own before I start the next one.
 
 ## Stage 4: Mac control
 
+- [ ] Block risky actions in code until I say yes
 - [ ] Open apps and files
 - [ ] Control volume and music
 

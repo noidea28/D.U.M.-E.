@@ -4,6 +4,10 @@ import io
 import logging
 import os
 import re
+import subprocess
+import tempfile
+import time
+import wave
 from pathlib import Path
 
 # Stay offline and hide progress messages (must come before the imports below)
@@ -12,7 +16,6 @@ os.environ["TQDM_DISABLE"] = "1"
 logging.disable(logging.WARNING)
 
 import numpy as np
-import sounddevice as sd
 from mlx_audio.tts.utils import load_model
 
 # The folder that holds George's voice
@@ -32,16 +35,37 @@ def split_text(text):
     return pieces
 
 
+def save_sound(sound, rate, file):
+    # Save the sound as a WAV file
+    with wave.open(str(file), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes((np.clip(sound, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
 def speak(text):
-    for piece in split_text(text):
-        # Turn this piece into sound (the "with" line hides extra messages)
-        with contextlib.redirect_stdout(io.StringIO()):
-            parts = list(model.generate(text=piece, split_pattern=None))
-        sound = np.concatenate([np.array(part.audio).reshape(-1) for part in parts])
+    player = None
+    ends_at = 0
 
-        # Let the last piece finish, then play this one
-        sd.wait()
-        sd.play(sound, parts[0].sample_rate)
+    # Keep the sound files in a temporary folder that deletes itself afterwards
+    with tempfile.TemporaryDirectory() as folder:
+        for number, piece in enumerate(split_text(text)):
+            # Turn this piece into sound (the "with" line hides extra messages)
+            with contextlib.redirect_stdout(io.StringIO()):
+                parts = list(model.generate(text=piece, split_pattern=None))
+            sound = np.concatenate([np.array(part.audio).reshape(-1) for part in parts])
+            file = Path(folder) / f"{number}.wav"
+            save_sound(sound, parts[0].sample_rate, file)
 
-    # Wait until DUME has finished talking
-    sd.wait()
+            # Let the last piece finish, then play this one. The Mac's own player
+            # runs separately, so getting the next piece ready can't cause static.
+            time.sleep(max(0, ends_at - time.time()))
+            player = subprocess.Popen(["afplay", str(file)])
+
+            # Work out when it will end, plus a short pause between sentences
+            ends_at = time.time() + len(sound) / parts[0].sample_rate + 0.2
+
+        # Wait until DUME has finished talking
+        if player:
+            player.wait()
