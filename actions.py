@@ -9,27 +9,16 @@ from urllib.parse import quote
 # Our own file, daily.py, for the weather, reminders and calendar
 from daily import add_reminder, get_weather, list_events, list_reminders, set_home_town
 
-HOME = Path.home()
+# Our own files: files.py finds documents, and study.py reads them and quizzes you
+from files import SAFE_FILES, find_file, run
+from study import make_notes, quiz_me, read_copied, read_file
 
-# DUME may only open these kinds of file. Programs and scripts are left out on
-# purpose, because opening one of those would run it.
-SAFE_FILES = {".pdf", ".doc", ".docx", ".pages", ".txt", ".rtf", ".md", ".odt", ".ppt", ".pptx", ".key",
-              ".xls", ".xlsx", ".numbers", ".csv", ".jpg", ".jpeg", ".png", ".heic", ".gif",
-              ".mp3", ".m4a", ".wav", ".mp4", ".mov", ".epub"}
+HOME = Path.home()
 
 WEBSITES = {"youtube": "youtube.com", "google": "google.com", "gmail": "mail.google.com",
             "github": "github.com", "wikipedia": "wikipedia.org", "netflix": "netflix.com",
             "google classroom": "classroom.google.com", "google docs": "docs.google.com",
             "google drive": "drive.google.com", "reddit": "reddit.com", "amazon": "amazon.co.uk"}
-
-
-def run(*command):
-    # Run a Mac command. Each part is passed separately, so words from the AI
-    # can never turn into a new command.
-    done = subprocess.run(command, capture_output=True, text=True, timeout=30)
-    if done.returncode:
-        raise RuntimeError(done.stderr.strip()[:200] or "it didn't work")
-    return done.stdout.strip()
 
 
 def applescript(script, *words):
@@ -81,23 +70,12 @@ def close_app(name):
 # ---- Files and websites ----
 
 def open_file(name):
-    # Look for a document with these words in its name
-    words = [w for w in re.findall(r"[a-z0-9]+", name.lower()) if w not in ("my", "the", "file", "a", "document")]
-    if not words:
-        return "FAILED: no file name was given."
-    search = " && ".join(f"kMDItemDisplayName == '*{word}*'cd" for word in words)
-    found = []
-    for folder in ("Documents", "Desktop", "Downloads"):
-        for line in run("mdfind", "-onlyin", str(HOME / folder), search).splitlines():
-            file = Path(line)
-            if file.suffix.lower() in SAFE_FILES and file.is_file() and "DUME-" not in line:
-                found.append(file)
-    if not found:
+    file, matches = find_file(name, SAFE_FILES)
+    if not file:
         return f"FAILED: no document called {name} was found in Documents, Desktop or Downloads."
-    newest = max(found, key=lambda file: file.stat().st_mtime)
-    run("open", str(newest))
-    extra = f" There were {len(found)} matches, so this is the newest." if len(found) > 1 else ""
-    return f"WORKED: opened the file {newest.name}.{extra}"
+    run("open", str(file))
+    extra = f" There were {matches} matches, so this is the newest." if matches > 1 else ""
+    return f"WORKED: opened the file {file.name}.{extra}"
 
 
 def open_website(site):
@@ -161,7 +139,7 @@ def find_music(query):
 ACTIONS = {
     "open_app": (open_app, "Open an app on the Mac", {"name": "The app's name"}, "go"),
     "close_app": (close_app, "Close an app on the Mac", {"name": "The app's name"}, "ask"),
-    "open_file": (open_file, "Find and open one of the owner's documents", {"name": "Words from the file's name"}, "go"),
+    "open_file": (open_file, "Open a document on the screen, only when they say open", {"name": "Words from the file's name"}, "go"),
     "open_website": (open_website, "Open a website", {"site": "Address, such as youtube.com"}, "go"),
     "search_web": (search_web, "Open a web search, only when the owner asks to search the web or Google",
                    {"query": "What to search for"}, "go"),
@@ -182,6 +160,15 @@ ACTIONS = {
                               "Write unclear if they gave no time"}, "go"),
     "list_events": (list_events, "Read out what is on the owner's calendar, such as lessons, plans and appointments",
                     {"day": "today, tomorrow, or a day such as friday"}, "go"),
+    "read_file": (read_file, "Read one of the owner's documents or code files yourself, to summarise it, "
+                  "explain it, find mistakes in it or answer a question about it. For example, my marks code",
+                  {"name": "Words from the file's name, or it if they mean the file you just read"}, "go"),
+    "read_copied": (read_copied, "Read what the owner just copied. Only when they say copied or clipboard, "
+                    "or ask about an error without naming any file", {}, "go"),
+    "quiz_me": (quiz_me, "Quiz the owner about a document",
+                {"name": "Words from the file's name, or it if they mean the file you just read"}, "go"),
+    "make_notes": (make_notes, "Write revision notes about a document and save them",
+                   {"name": "Words from the file's name, or it if they mean the file you just read"}, "go"),
     "list_reminders": (list_reminders, "Read out the owner's reminders",
                        {"day": "today, tomorrow, or a day such as friday"}, "go"),
 }

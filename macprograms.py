@@ -1,10 +1,10 @@
-# Builds DUME's small Mac programs (camera.m and events.m), which use Apple's own tools
+# Builds DUME's small Mac programs (camera.m, events.m and pdftext.m), which use Apple's own tools
 import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).parent
 FINISHED = Path.home() / "Library" / "Application Support" / "DUME"
-APPLE_TOOLS = ["Foundation", "AVFoundation", "CoreImage", "CoreMedia", "CoreVideo", "CoreGraphics", "EventKit"]
+APPLE_TOOLS = ["Foundation", "AVFoundation", "CoreImage", "CoreMedia", "CoreVideo", "CoreGraphics", "EventKit", "PDFKit"]
 
 
 def get_program(name):

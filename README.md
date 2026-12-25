@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 5 done.** You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 5 done.** You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, quizzes me on my own notes, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 

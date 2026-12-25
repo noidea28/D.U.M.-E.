@@ -139,15 +139,15 @@ def is_goodbye(text):
     return text in END_WORDS or text in ("", "you")
 
 
-def next_message(answering=False):
+def next_message(answering=0):
     # Wait until you say or type something. When DUME has asked you a question
-    # (answering), he only waits 30 seconds, and "stop" counts as an answer.
+    # he only waits that many seconds (answering), and "stop" counts as an answer.
     global talking_together
     while True:
         print("You: ", end="", flush=True)
-        tell_ears("reply" if talking_together else "free")
+        tell_ears("asked" if answering and talking_together else "reply" if talking_together else "free")
         try:
-            kind, text = inbox.get(timeout=30 if answering else None)
+            kind, text = inbox.get(timeout=answering or None)
         except queue.Empty:
             print("(no answer)")
             return ""

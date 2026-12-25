@@ -55,8 +55,9 @@ Each stage should work on its own before I start the next one.
 
 ## Stage 7: School and coding
 
-- [ ] Summarise and explain files
-- [ ] Help understand coding errors
+- [x] Summarise and explain files
+- [x] Quiz me and make revision notes
+- [x] Find mistakes in my code and explain errors I copy
 
 ## Stage 8: Pilot
 

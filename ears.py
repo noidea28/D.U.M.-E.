@@ -27,6 +27,7 @@ from wakewords import BLOCK, FOLDER, RATE, WordSpotter
 QUIET_BLOCKS = 11       # this much quiet means you've finished talking
 WAIT_BLOCKS = 60        # give up if you say nothing for this long
 REPLY_BLOCKS = 80       # how long you have to answer without a wake word
+THINK_BLOCKS = 300      # longer, for when DUME asked you a question
 ECHO_BLOCKS = 3         # skip the end of DUME's own voice before listening
 LONGEST_BLOCKS = 300    # never listen for longer than 30 seconds
 BEFORE_BLOCKS = 16      # keep a moment from before he woke up, so no words are lost
@@ -66,6 +67,7 @@ class Ears:
         self.room = collections.deque(maxlen=50)      # how loud the room has been lately
         self.before = collections.deque(maxlen=BEFORE_BLOCKS)
         self.reply = False                            # True when you can answer straight away
+        self.asked = False                            # True when DUME asked you something
         self.recording = None                         # None means waiting for a wake word
 
     def use_words(self, wake_words):
@@ -100,7 +102,7 @@ class Ears:
         # DUME just finished talking, so listen for your answer without a wake word
         if self.reply and not self.busy:
             self.reply = False
-            self.start_recording([], REPLY_BLOCKS, ECHO_BLOCKS)
+            self.start_recording([], THINK_BLOCKS if self.asked else REPLY_BLOCKS, ECHO_BLOCKS)
             send("wake")
 
         if self.recording is None:
@@ -154,7 +156,9 @@ def main():
                 ears.new_words = json.loads(line)["wake_words"]
             else:
                 # "reply" means DUME is free, and you can answer without a wake word
-                ears.reply = line.strip() == "reply"
+                # "asked" is the same, but with longer to think
+                ears.asked = line.strip() == "asked"
+                ears.reply = line.strip() in ("reply", "asked")
                 ears.busy = line.strip() == "busy"
         os._exit(0)
 

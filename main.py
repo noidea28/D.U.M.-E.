@@ -37,6 +37,9 @@ from actions import TOOLS, do_action
 # Our own file, daily.py, for the good morning brief
 from daily import daily_brief, wants_brief
 
+# Our own file, study.py, for reading files, quizzes and revision notes
+import study
+
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
 
@@ -65,8 +68,10 @@ Rules:
 - The owner may be speaking out loud, so ignore small mishearings.
 - You can chat, and look through the camera when your owner asks you to look at something.
 - You can also open and close apps, open documents and websites, change the volume, control Spotify,
-  check the weather, and read the calendar, and add and read reminders.
+  check the weather, read the calendar, and add and read reminders.
   You can't add anything to the calendar, but you can offer a reminder instead.
+- You can read documents and code your owner names, quiz them, make revision notes,
+  and explain text or errors they copied.
   Only say you did one of these if WHAT YOU JUST DID says it WORKED.
 - If your owner is upset or in trouble, stop joking and give calm, clear help.
 """
@@ -116,9 +121,18 @@ def ask_owner(question):
     # Ask a yes or no question. Anything that isn't clearly yes means no.
     print("DUME:", question)
     speak(question)
-    answer = next_message(answering=True).lower().strip(" .!,")
+    answer = next_message(answering=30).lower().strip(" .!,")
     return bool(re.match(r"(yes|yeah|yep|yup|sure|go ahead|do it|okay|ok)\b(?!.*\b(no|not|don't|stop|wait)\b)", answer))
 
+
+def say(text):
+    # Show something without its mood tag, and say it out loud
+    print("DUME:", re.sub(r"\[.*?\]\s*", "", text))
+    speak(text)
+
+
+# Let the quiz talk and listen
+study.connect(say=say, listen=next_message, model=MODEL)
 
 start_orb()
 print("DUME is ready. Speak or type to me. Type quit to stop.")
@@ -214,10 +228,16 @@ while True:
             print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
             speak(answer)
             continue
+        # When he has read a file, leave out old chats to make room for it
+        reading = any("\nEND OF " in result for result in results)
+        if reading:
+            messages = build_messages(PERSONALITY, {**memory, "chats": []}, question)
         messages[-1]["content"] += "\n\nWHAT YOU JUST DID\n" + (
             "\n".join(results) + ("\nGive your owner their brief: a warm greeting, then the weather, calendar and reminders, "
              "then one short joke. Use up to eight short sentences. Skip any part that is empty."
-             if brief else "\nTell your owner what happened in one or two short sentences.")
+             if brief else "\nNow answer what your owner asked, using what you read. Be correct and clear first and "
+             "funny second. Use up to six short sentences. For code, name the line and say how to fix it."
+             if reading else "\nTell your owner what happened in one or two short sentences.")
             if results else
             "Nothing. You didn't do, check or look up anything, so never say you did. "
             "If your owner asked you to do something, say you can't do that yet.")
