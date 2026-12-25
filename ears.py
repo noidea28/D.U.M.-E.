@@ -30,6 +30,8 @@ RATE = 16000            # sound samples each second
 BLOCK = 1600            # listen in steps of a tenth of a second
 QUIET_BLOCKS = 11       # this much quiet means you've finished talking
 WAIT_BLOCKS = 60        # give up if you say nothing for this long
+REPLY_BLOCKS = 80       # how long you have to answer without a wake word
+ECHO_BLOCKS = 3         # skip the end of DUME's own voice before listening
 LONGEST_BLOCKS = 300    # never listen for longer than 30 seconds
 BEFORE_BLOCKS = 16      # keep a moment from before he woke up, so no words are lost
 
@@ -91,6 +93,7 @@ class Ears:
         self.busy = False                             # True while DUME thinks or talks
         self.room = collections.deque(maxlen=50)      # how loud the room has been lately
         self.before = collections.deque(maxlen=BEFORE_BLOCKS)
+        self.reply = False                            # True when you can answer straight away
         self.recording = None                         # None means waiting for a wake word
 
     def use_words(self, wake_words):
@@ -125,6 +128,15 @@ class Ears:
         text = self.remover.sub("", text.replace("\u2019", "'"), count=1)
         return text[:1].upper() + text[1:]
 
+    def start_recording(self, sound, wait, skip=0):
+        # Get ready to write down what you say
+        self.recording, self.wait, self.skip = sound, wait, skip
+        self.talked = self.quiet = self.waited = 0
+
+        # Anything clearly louder than the quiet parts of the room is speech
+        room = float(np.percentile(self.room, 20)) if self.room else 0
+        self.speech_level = max(0.004, 1.8 * room)
+
     def hear(self, block):
         # Handle the next tenth of a second of sound
         if self.new_words:
@@ -132,18 +144,22 @@ class Ears:
             self.new_words = None
         loudness = float(np.sqrt(np.mean(block ** 2)))
 
+        # DUME just finished talking, so listen for your answer without a wake word
+        if self.reply and not self.busy:
+            self.reply = False
+            self.start_recording([], REPLY_BLOCKS, ECHO_BLOCKS)
+            send("wake")
+
         if self.recording is None:
             word = self.spot_word(block)
-            self.room.append(loudness)
+            if not self.busy:
+                self.room.append(loudness)
             self.before.append(block)
             if word == "STOP" and self.busy:
                 send("stop")
             elif word == "WAKE" and not self.busy:
                 send("wake")
-                self.recording, self.talked, self.quiet = list(self.before), 0, 0
-                self.waited = 0
-                # Anything clearly louder than the quiet parts of the room is speech
-                self.speech_level = max(0.004, 1.8 * float(np.percentile(self.room, 20)))
+                self.start_recording(list(self.before), WAIT_BLOCKS)
             return
 
         # DUME started doing something else, so stop recording
@@ -151,6 +167,9 @@ class Ears:
             self.recording = None
             return
 
+        if self.skip:
+            self.skip -= 1
+            return
         self.recording.append(block)
         self.waited += 1
         if loudness > self.speech_level:
@@ -159,7 +178,7 @@ class Ears:
             self.quiet += 1
 
         finished = self.talked >= 2 and self.quiet >= QUIET_BLOCKS
-        gave_up = self.talked < 2 and self.waited >= WAIT_BLOCKS
+        gave_up = self.talked < 2 and self.waited >= self.wait
         if finished or self.waited >= LONGEST_BLOCKS:
             text = self.to_text(np.concatenate(self.recording))
             send("heard" if text else "nothing", text)
@@ -181,6 +200,8 @@ def main():
             if line.startswith("{"):
                 ears.new_words = json.loads(line)["wake_words"]
             else:
+                # "reply" means DUME is free, and you can answer without a wake word
+                ears.reply = line.strip() == "reply"
                 ears.busy = line.strip() == "busy"
         os._exit(0)
 

@@ -30,6 +30,7 @@ Each stage should work on its own before I start the next one.
 - [x] Add my own wake words, such as "Hey Dume"
 - [x] Stop talking when I say "be quiet"
 - [x] Add and remove wake words just by asking
+- [x] Keep listening after each answer, so I only say the wake word once
 
 ## Stage 4: Seeing
 

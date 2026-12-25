@@ -17,9 +17,15 @@ WAKE_WORDS = ["hey dume", "wake up dume", "yo dume", "daddy's home"]
 # Say any of these to make him stop talking
 STOP_WORDS = ["be quiet", "stop talking", "shut up dume", "stop dume", "dume stop"]
 
+# After DUME answers, you can keep talking without a wake word.
+# Say one of these to end the conversation, or just say nothing for 8 seconds.
+END_WORDS = ["thank you", "thanks", "that's all", "never mind", "goodbye", "bye",
+             "go to sleep", "be quiet", "stop", "stop talking", "stop listening"]
+
 EARS = Path(__file__).parent / "ears.py"
 MY_WORDS = Path.home() / "Documents" / "DUME-memory" / "wake_words.json"
 ears = None
+talking_together = False  # True during a conversation
 inbox = queue.Queue()
 
 
@@ -93,6 +99,7 @@ def tell_ears(message):
 
 def read_ears():
     # Deal with each message from ears.py
+    global talking_together
     for line in ears.stdout:
         message = json.loads(line)
         event = message["event"]
@@ -105,6 +112,7 @@ def read_ears():
         elif event == "nothing":
             show_mood("idle")
         elif event == "stop":
+            talking_together = False
             stop_talking()
         elif event == "blocked":
             say_on_screen("I can't hear anything. Allow the microphone in System Settings > "
@@ -126,13 +134,27 @@ def say_on_screen(text):
     print(f"\r({text})\nYou: ", end="", flush=True)
 
 
+def is_goodbye(text):
+    # Do you want to end the conversation? Whisper also writes "you" for some noises.
+    text = text.lower().replace("\u2019", "'").strip(" .!,?")
+    text = re.sub(r"[ ,]+(dume|dummy|doom|doomy)$", "", text)
+    return text in END_WORDS or text in ("", "you")
+
+
 def next_message():
     # Wait until you say or type something
-    print("You: ", end="", flush=True)
-    tell_ears("free")
-    kind, text = inbox.get()
-    tell_ears("busy")
-    show_mood("idle")
-    if kind == "spoken":
+    global talking_together
+    while True:
+        print("You: ", end="", flush=True)
+        tell_ears("reply" if talking_together else "free")
+        kind, text = inbox.get()
+        tell_ears("busy")
+        show_mood("idle")
+        talking_together = kind == "spoken"
+        if kind == "typed":
+            return text
         print(text)
-    return text
+        if not is_goodbye(text):
+            return text
+        talking_together = False
+        print(f"DUME: Okay. Say {get_wake_words()[0]} when you need me.")
