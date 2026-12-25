@@ -70,7 +70,7 @@ def make_remover(wake_words):
         parts = [r"(?:d\w*|to)(?:\W+(?:may|me|e)\b)?" if part == "dume" else re.escape(part)
                  for part in word.lower().split()]
         patterns.append(r"\W+".join(parts))
-    return re.compile(r"^.{0,12}?\b(?:" + "|".join(patterns) + r")\b\W*", re.IGNORECASE)
+    return re.compile(r"^.{0,12}?(?:\b(?:" + "|".join(patterns) + r")\b\W*)+", re.IGNORECASE)
 
 
 def microphone():
@@ -84,15 +84,20 @@ def microphone():
 
 class Ears:
     def __init__(self, wake_words, stop_words):
-        self.listener = make_listener(wake_words, stop_words)
-        self.streams = []
-        self.blocks = 0
-        self.remover = make_remover(wake_words)
+        self.stop_words = stop_words
+        self.new_words = None                         # filled in when you change them
+        self.use_words(wake_words)
         self.whisper = load_model(str(FOLDER / "whisper"))
         self.busy = False                             # True while DUME thinks or talks
         self.room = collections.deque(maxlen=50)      # how loud the room has been lately
         self.before = collections.deque(maxlen=BEFORE_BLOCKS)
         self.recording = None                         # None means waiting for a wake word
+
+    def use_words(self, wake_words):
+        # Start listening for these wake words
+        self.listener = make_listener(wake_words, self.stop_words)
+        self.remover = make_remover(wake_words)
+        self.streams, self.blocks = [], 0
 
     def spot_word(self, block):
         # The listener can get stuck if it runs for long. So start a fresh one
@@ -122,6 +127,9 @@ class Ears:
 
     def hear(self, block):
         # Handle the next tenth of a second of sound
+        if self.new_words:
+            self.use_words(self.new_words)
+            self.new_words = None
         loudness = float(np.sqrt(np.mean(block ** 2)))
 
         if self.recording is None:
@@ -170,7 +178,10 @@ def main():
     def read_messages():
         # hearing.py tells us when DUME is busy. When DUME closes, so do we.
         for line in sys.stdin:
-            ears.busy = line.strip() == "busy"
+            if line.startswith("{"):
+                ears.new_words = json.loads(line)["wake_words"]
+            else:
+                ears.busy = line.strip() == "busy"
         os._exit(0)
 
     threading.Thread(target=read_messages, daemon=True).start()

@@ -29,12 +29,13 @@ Each stage should work on its own before I start the next one.
 - [x] Turn speech into text offline
 - [x] Add my own wake words, such as "Hey Dume"
 - [x] Stop talking when I say "be quiet"
+- [x] Add and remove wake words just by asking
 
 ## Stage 4: Seeing
 
-- [ ] Take one photo with the camera, only when I ask
-- [ ] Answer "what is this I'm holding up?" using the AI on my Mac
-- [ ] Delete the photo straight afterwards
+- [x] Take one photo with the camera, only when I ask
+- [x] Answer "what is this I'm holding up?" using the AI on my Mac
+- [x] Delete the photo straight afterwards
 
 ## Stage 5: Mac control
 

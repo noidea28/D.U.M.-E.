@@ -17,7 +17,10 @@ from brain import show_brain
 from orb import start_orb, show_mood
 
 # Our own file, hearing.py, which lets you speak or type to DUME
-from hearing import start_hearing, next_message
+from hearing import start_hearing, next_message, wake_word_request
+
+# Our own file, seeing.py, which takes a photo when you ask DUME to look
+from seeing import wants_look, take_photo, LOOK
 
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
@@ -45,7 +48,8 @@ Rules:
 - You remember past chats, but only what is written in YOUR MEMORY.
   If something isn't there, say you don't remember it.
 - The owner may be speaking out loud, so ignore small mishearings.
-- You can only chat for now. Never claim you opened, changed or sent something.
+- You can chat, and look through the camera when your owner asks you to look at something.
+  Never claim you opened, changed or sent something.
 - If your owner is upset or in trouble, stop joking and give calm, clear help.
 """
 
@@ -88,6 +92,13 @@ while True:
     if not question:
         continue
 
+    # Add, remove or list his wake words
+    answer = wake_word_request(question)
+    if answer:
+        print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+        speak(answer)
+        continue
+
     # "forget ..." removes matching memories, without asking Gemma
     if question.lower().startswith("forget "):
         topic = question[7:].strip(" .!").removeprefix("that ")
@@ -124,6 +135,21 @@ while True:
 
     # Put together his personality, his memories and the new question
     messages = build_messages(PERSONALITY, memory, question)
+
+    # If you asked him to look at something, take one photo and add it
+    if wants_look(question):
+        print("DUME: Let me take a look...")
+        show_mood("thinking")
+        photo = take_photo()
+        if not photo:
+            answer = ("[sigh] I couldn't use the camera. Check that it's allowed in "
+                      "System Settings, under Privacy and Security, then Camera.")
+            print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+            speak(answer)
+            continue
+        # Leave out old chats, so he trusts the photo and not what he saw before
+        messages = build_messages(PERSONALITY + LOOK, {**memory, "chats": []}, question)
+        messages[-1]["images"] = [photo]
 
     # Send it all to Gemma and wait for a reply
     answer = ask_gemma(messages)

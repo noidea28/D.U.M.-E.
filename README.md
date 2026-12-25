@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 3 done.** You can talk to D.U.M.-E. or type, and it answers out loud in character. It wakes up when I say "Hey Dume", remembers old chats, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 4 done.** You can talk to D.U.M.-E. or type, and it answers out loud in character. It wakes up when I say "Hey Dume", remembers old chats, looks at what I'm holding up when I ask, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -38,6 +38,7 @@ A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, 
 | Voice | [Chatterbox Turbo](https://github.com/resemble-ai/chatterbox), running offline, with a computer-made voice from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) |
 | Wake words | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), running offline |
 | Hearing | Whisper Large v3 Turbo with [mlx-audio](https://github.com/Blaizzy/mlx-audio), running offline |
+| Seeing | One photo taken with [ffmpeg](https://ffmpeg.org), read by Gemma on my Mac, then deleted |
 | Desktop orb | PySide6 |
 | Pilot | macOS Accessibility and Quartz |
 
