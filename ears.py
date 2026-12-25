@@ -9,9 +9,7 @@ import os
 import queue
 import re
 import sys
-import tempfile
 import threading
-from pathlib import Path
 
 # Stay offline and hide extra messages (must come before the imports below)
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -20,14 +18,12 @@ os.environ["PYTHONWARNINGS"] = "ignore"
 logging.disable(logging.WARNING)
 
 import numpy as np
-import sentencepiece
-import sherpa_onnx
 import sounddevice as sd
 from mlx_audio.stt.utils import load_model
 
-FOLDER = Path.home() / "Documents" / "DUME-hearing"
-RATE = 16000            # sound samples each second
-BLOCK = 1600            # listen in steps of a tenth of a second
+# Our own file, wakewords.py, which spots the wake words
+from wakewords import BLOCK, FOLDER, RATE, WordSpotter
+
 QUIET_BLOCKS = 11       # this much quiet means you've finished talking
 WAIT_BLOCKS = 60        # give up if you say nothing for this long
 REPLY_BLOCKS = 80       # how long you have to answer without a wake word
@@ -35,34 +31,10 @@ ECHO_BLOCKS = 3         # skip the end of DUME's own voice before listening
 LONGEST_BLOCKS = 300    # never listen for longer than 30 seconds
 BEFORE_BLOCKS = 16      # keep a moment from before he woke up, so no words are lost
 
-# The listener goes by sound, so try the different ways people say "Dume"
-SOUNDS_LIKE = ["dummy", "doom", "doomy", "doo may"]
-
 
 def send(event, text=""):
     # Send a message to hearing.py
     print(json.dumps({"event": event, "text": text}), file=sys.__stdout__, flush=True)
-
-
-def make_listener(wake_words, stop_words):
-    # Build the tiny listener that only knows our own words
-    wake = FOLDER / "wake"
-    pieces = sentencepiece.SentencePieceProcessor(model_file=str(wake / "bpe.model"))
-    lines = []
-    # The first number makes a word easier to hear, and so does a lower second one.
-    # Stop words get more help, because DUME is talking over them.
-    for kind, words, help_it in (("WAKE", wake_words, ":2.0 #0.2"), ("STOP", stop_words, ":3.0 #0.1")):
-        for word in words:
-            for sound in SOUNDS_LIKE if "dume" in word.lower() else [""]:
-                spoken = word.lower().replace("dume", sound).upper()
-                lines.append(" ".join(pieces.encode(spoken, out_type=str)) + f" {help_it} @{kind}")
-    with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
-        file.write("\n".join(dict.fromkeys(lines)) + "\n")
-        file.flush()
-        return sherpa_onnx.KeywordSpotter(
-            tokens=str(wake / "tokens.txt"), encoder=str(wake / "encoder.onnx"),
-            decoder=str(wake / "decoder.onnx"), joiner=str(wake / "joiner.onnx"),
-            keywords_file=file.name, num_threads=1)
 
 
 def make_remover(wake_words):
@@ -98,27 +70,8 @@ class Ears:
 
     def use_words(self, wake_words):
         # Start listening for these wake words
-        self.listener = make_listener(wake_words, self.stop_words)
+        self.spotter = WordSpotter(wake_words, self.stop_words)
         self.remover = make_remover(wake_words)
-        self.streams, self.blocks = [], 0
-
-    def spot_word(self, block):
-        # The listener can get stuck if it runs for long. So start a fresh one
-        # every 0.4 seconds, let them overlap, and drop each after 2 seconds.
-        if self.blocks % 4 == 0:
-            self.streams = self.streams[-4:] + [self.listener.create_stream()]
-        self.blocks += 1
-
-        # Did somebody just say one of our words?
-        for stream in self.streams:
-            stream.accept_waveform(RATE, block)
-            while self.listener.is_ready(stream):
-                self.listener.decode_stream(stream)
-                found = self.listener.get_result(stream)
-                if found:
-                    self.streams, self.blocks = [], 0
-                    return found
-        return ""
 
     def to_text(self, sound):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -151,7 +104,7 @@ class Ears:
             send("wake")
 
         if self.recording is None:
-            word = self.spot_word(block)
+            word = self.spotter.hear(block)
             if not self.busy:
                 self.room.append(loudness)
             self.before.append(block)
@@ -187,7 +140,7 @@ class Ears:
         else:
             return
         self.recording = None
-        self.streams, self.blocks = [], 0
+        self.spotter.restart()
 
 
 def main():

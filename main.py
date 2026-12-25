@@ -1,3 +1,11 @@
+import os
+import sys
+
+# Our own file, onlyone.py, which stops two DUMEs running at once
+from onlyone import claim
+if not claim():
+    sys.exit("DUME is already running, so this one will stop.")
+
 # Lets Python talk to Ollama, the app that runs the AI
 import ollama
 
@@ -17,7 +25,7 @@ from brain import show_brain
 from orb import start_orb, show_mood
 
 # Our own file, hearing.py, which lets you speak or type to DUME
-from hearing import start_hearing, next_message, wake_word_request
+from hearing import start_hearing, start_listening_now, next_message, wake_word_request
 
 # Our own file, seeing.py, which takes a photo when you ask DUME to look
 from seeing import wants_look, take_photo, LOOK
@@ -107,6 +115,11 @@ def ask_owner(question):
 start_orb()
 print("DUME is ready. Speak or type to me. Type quit to stop.")
 start_hearing()
+
+# When you woke him by voice, say hello so you know he's ready
+if os.environ.get("DUME_APP"):
+    speak("[happy] I'm up! What do you need?")
+    start_listening_now()
 
 # Keep chatting until the user quits
 while True:

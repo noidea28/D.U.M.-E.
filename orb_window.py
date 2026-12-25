@@ -10,7 +10,7 @@ import threading
 import time
 
 from PySide6.QtCore import QLineF, QObject, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QApplication, QWidget
 
 SIZE = 380           # width and height of the window
@@ -244,6 +244,12 @@ class Orb(QWidget):
         self.level = 0.0
         self.loudness = []
 
+        # Twice a second, check which screen you're using
+        self.away = 0
+        self.follower = QTimer(self)
+        self.follower.timeout.connect(self.follow)
+        self.follower.start(500)
+
         self.last = time.monotonic()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.step)
@@ -255,6 +261,20 @@ class Orb(QWidget):
             self.mood = message["mood"]
             self.since = time.monotonic()
             self.loudness = message.get("loudness", [])
+
+    def follow(self):
+        # If your mouse has been on another screen for a second, move there too,
+        # to the same spot (for example, the bottom-right corner)
+        here = QApplication.screenAt(self.geometry().center()) or QApplication.primaryScreen()
+        there = QApplication.screenAt(QCursor.pos())
+        self.away = self.away + 1 if there and there != here else 0
+        if self.away >= 2:
+            old, new = here.availableGeometry(), there.availableGeometry()
+            across = (self.x() - old.x()) / max(1, old.width() - SIZE)
+            down = (self.y() - old.y()) / max(1, old.height() - SIZE)
+            self.move(new.x() + int(max(0, min(1, across)) * (new.width() - SIZE)),
+                      new.y() + int(max(0, min(1, down)) * (new.height() - SIZE)))
+            self.away = 0
 
     def step(self):
         now = time.monotonic()
@@ -345,16 +365,30 @@ class Orb(QWidget):
         self.windowHandle().startSystemMove()
 
 
-def hide_from_dock():
-    # Ask macOS to treat the orb as a helper: no Dock icon, no keyboard
+def mac_tools():
+    # Lets Python talk to macOS directly, for things Qt can't do
     objc = ctypes.cdll.LoadLibrary("/usr/lib/libobjc.dylib")
     objc.objc_getClass.restype = objc.sel_registerName.restype = ctypes.c_void_p
     objc.objc_getClass.argtypes = objc.sel_registerName.argtypes = [ctypes.c_char_p]
     address = ctypes.cast(objc.objc_msgSend, ctypes.c_void_p).value
     get = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(address)
     put = ctypes.CFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_long)(address)
+    return objc, get, put
+
+
+def hide_from_dock():
+    # Ask macOS to treat the orb as a helper: no Dock icon, no keyboard
+    objc, get, put = mac_tools()
     mac_app = get(objc.objc_getClass(b"NSApplication"), objc.sel_registerName(b"sharedApplication"))
     put(mac_app, objc.sel_registerName(b"setActivationPolicy:"), 1)
+
+
+def show_on_every_desktop(widget):
+    # Keep the orb in view when you swipe to another desktop or a full-screen app.
+    # The numbers mean: join all desktops (1), stay still (16), allow full screen (256)
+    objc, get, put = mac_tools()
+    mac_window = get(int(widget.winId()), objc.sel_registerName(b"window"))
+    put(mac_window, objc.sel_registerName(b"setCollectionBehavior:"), 1 + 16 + 256)
 
 
 if __name__ == "__main__":
@@ -364,7 +398,7 @@ if __name__ == "__main__":
     orb = Orb()
 
     # Wait a moment for macOS to settle, then show the orb
-    QTimer.singleShot(300, lambda: (hide_from_dock(), orb.show()))
+    QTimer.singleShot(300, lambda: (hide_from_dock(), orb.show(), show_on_every_desktop(orb)))
 
     # Listen for messages, and close when DUME closes
     messages = Messages()

@@ -22,6 +22,7 @@ Each stage should work on its own before I start the next one.
 - [x] Draw the gold 3D hologram
 - [x] Add idle, listening, thinking, speaking and error states
 - [x] Make it ripple with the voice
+- [x] Follow me between desktops and screens
 
 ## Stage 3: Hearing
 
@@ -31,6 +32,7 @@ Each stage should work on its own before I start the next one.
 - [x] Stop talking when I say "be quiet"
 - [x] Add and remove wake words just by asking
 - [x] Keep listening after each answer, so I only say the wake word once
+- [x] Start by voice from its own Mac app
 
 ## Stage 4: Seeing
 

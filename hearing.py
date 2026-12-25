@@ -1,5 +1,6 @@
 # Collects what you say and what you type, and passes it to main.py
 import json
+import os
 import queue
 import re
 import subprocess
@@ -9,10 +10,7 @@ from pathlib import Path
 
 from orb import show_mood
 from voice import stop_talking
-
-# The wake words DUME starts with. Once you change them by asking him,
-# your own list is kept in the DUME-memory folder and used instead.
-WAKE_WORDS = ["hey dume", "wake up dume", "yo dume", "daddy's home"]
+from wakewords import MY_WORDS, get_wake_words
 
 # Say any of these to make him stop talking
 STOP_WORDS = ["be quiet", "stop talking", "shut up dume", "stop dume", "dume stop"]
@@ -23,17 +21,9 @@ END_WORDS = ["thank you", "thanks", "that's all", "never mind", "goodbye", "bye"
              "go to sleep", "be quiet", "stop", "stop talking", "stop listening"]
 
 EARS = Path(__file__).parent / "ears.py"
-MY_WORDS = Path.home() / "Documents" / "DUME-memory" / "wake_words.json"
 ears = None
 talking_together = False  # True during a conversation
 inbox = queue.Queue()
-
-
-def get_wake_words():
-    # Use your own list if you've made one
-    if MY_WORDS.exists():
-        return json.loads(MY_WORDS.read_text())
-    return list(WAKE_WORDS)
 
 
 def wake_word_request(question):
@@ -86,7 +76,15 @@ def start_hearing():
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     tell_ears(json.dumps({"wake_words": get_wake_words(), "stop_words": STOP_WORDS}))
     threading.Thread(target=read_ears, daemon=True).start()
-    threading.Thread(target=read_typing, daemon=True).start()
+    # The DUME app has nowhere to type, so there it's voice only
+    if not os.environ.get("DUME_APP"):
+        threading.Thread(target=read_typing, daemon=True).start()
+
+
+def start_listening_now():
+    # Listen for the first question without needing a wake word
+    global talking_together
+    talking_together = True
 
 
 def tell_ears(message):
