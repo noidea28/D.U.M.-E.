@@ -85,6 +85,7 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 - "Remember my favourite colour is green", then "Show me your brain"
 - "Add the wake word hello robot"
 - "Pilot, open Calculator and add 12 and 30"
+- "Pilot mode on", then one job after another, then "Pilot off"
 - "Be quiet" to interrupt him, and "quit" to send him to sleep
 
 ## If something goes wrong

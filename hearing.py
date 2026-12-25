@@ -142,13 +142,14 @@ def is_goodbye(text):
     return text in END_WORDS or text in ("", "you")
 
 
-def next_message(answering=0):
+def next_message(answering=0, patient=False):
     # Wait until you say or type something. When DUME has asked you a question
     # he only waits that many seconds (answering), and "stop" counts as an answer.
+    # patient means he listens for longer before you need the wake word again.
     global talking_together
     while True:
         print("You: ", end="", flush=True)
-        tell_ears("asked" if answering and talking_together else "reply" if talking_together else "free")
+        tell_ears("asked" if (answering or patient) and talking_together else "reply" if talking_together else "free")
         try:
             kind, text = inbox.get(timeout=answering or None)
         except queue.Empty:

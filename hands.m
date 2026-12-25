@@ -93,6 +93,7 @@ static void explore(AXUIElementRef thing, int depth, int *visited) {
         if (size.width > 1 && size.height > 1 && (name.length || value.length || [kind isEqual:@"text box"]))
             [things addObject:@{@"thing": (__bridge id)thing, @"kind": secret ? @"password box" : kind,
                                 @"name": name, @"value": value,
+                                @"box": @[@(corner.x), @(corner.y), @(size.width), @(size.height)],
                                 @"x": @(corner.x + size.width / 2), @"y": @(corner.y + size.height / 2)}];
     }
     for (id child in get(thing, kAXChildrenAttribute)) explore((__bridge AXUIElementRef)child, depth + 1, visited);
@@ -109,7 +110,7 @@ static void look(void) {
     if (window) explore((__bridge AXUIElementRef)window, 0, &visited);
     NSMutableArray *list = [NSMutableArray new];
     for (NSDictionary *t in things)
-        [list addObject:@{@"kind": t[@"kind"], @"name": t[@"name"], @"value": t[@"value"]}];
+        [list addObject:@{@"kind": t[@"kind"], @"name": t[@"name"], @"value": t[@"value"], @"box": t[@"box"]}];
     reply(@{@"app": app.localizedName ?: @"", @"window": window ? words(get((__bridge AXUIElementRef)window, kAXTitleAttribute)) : @"",
             @"things": list});
     CFRelease(front);
@@ -133,7 +134,13 @@ static NSString *click(int number) {
     NSDictionary *thing = things[number - 1];
     AXUIElementRef element = (__bridge AXUIElementRef)thing[@"thing"];
 
-    // Glide the mouse there, so you can see what's about to happen
+    // Most things can be pressed or selected directly, so your own mouse stays where it is
+    if ([thing[@"kind"] isEqual:@"text box"]) {
+        AXUIElementSetAttributeValue(element, kAXFocusedAttribute, kCFBooleanTrue);
+        if ([get(element, kAXFocusedAttribute) boolValue]) return nil;
+    } else if (AXUIElementPerformAction(element, kAXPressAction) == kAXErrorSuccess) return nil;
+
+    // Otherwise, glide the mouse there and click
     CGEventRef now = CGEventCreate(NULL);
     CGPoint from = CGEventGetLocation(now), to = {[thing[@"x"] doubleValue], [thing[@"y"] doubleValue]};
     CFRelease(now);
@@ -146,8 +153,6 @@ static NSString *click(int number) {
     }
     if (stopped) return @"stopped";
 
-    BOOL typing = [thing[@"kind"] isEqual:@"text box"];
-    if (!typing && AXUIElementPerformAction(element, kAXPressAction) == kAXErrorSuccess) return nil;
     post(CGEventCreateMouseEvent(source, kCGEventLeftMouseDown, to, kCGMouseButtonLeft));
     pauseFor(0.05);
     post(CGEventCreateMouseEvent(source, kCGEventLeftMouseUp, to, kCGMouseButtonLeft));

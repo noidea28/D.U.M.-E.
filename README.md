@@ -23,7 +23,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 - **Control the Mac:** open apps, change the volume, play music and find files
 - **Help with the day:** reminders, calendar, weather and a morning brief
 - **Help with school and coding:** explain things, summarise files and work through errors
-- **Pilot mode:** click and type in apps for me, and ask before anything risky
+- **Pilot mode:** click and type in simple apps for me with its own glowing cursor, and ask before anything risky
 
 ## How it will look
 
@@ -55,7 +55,7 @@ These are the rules I'm building it around:
 
 ## Credits
 
-- Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) and by DUM-E from Marvel's Iron Man films
+- Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron), including the idea for Pilot's cursor and status bar, and by DUM-E from Marvel's Iron Man films
 - Weather data by [Open-Meteo](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Voice made with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), from a computer-made [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice, using the [CosyVoice 2](https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B) speech tokenizer (both Apache 2.0)
 - Built with help from Claude

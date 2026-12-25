@@ -66,4 +66,6 @@ Each stage should work on its own before I start the next one.
 - [x] Ask before risky actions
 - [x] Stop on Esc twice or when I move the mouse
 - [x] Turn the orb blue while Pilot is on
+- [x] Give Pilot its own cursor and a status bar, so I can see every step
+- [x] Pilot mode, for giving one job after another
 - [ ] Let Pilot use more apps, once it's proven reliable

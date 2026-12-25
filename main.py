@@ -41,7 +41,7 @@ from daily import daily_brief, wants_brief
 import study
 
 # Our own file, pilot.py, which clicks and types in apps for you
-from pilot import fly, stop_pilot, wants_pilot
+from pilot import OTHER_SKILLS, is_on, names_other_app, start_job, stop_pilot, wants_pilot
 
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
@@ -158,7 +158,7 @@ if os.environ.get("DUME_APP"):
 # Keep chatting until the user quits
 while True:
     # Wait for the user to speak or type
-    question = next_message()
+    question = next_message(patient=is_on())
 
     # Stop the program if the user says quit or exit
     if question.lower().strip(" .!") in ("quit", "exit"):
@@ -233,7 +233,17 @@ while True:
         show_mood("thinking")
         brief = wants_brief(question)
         job = wants_pilot(question)
-        results = [fly(job, MODEL, ask_owner, say)] if job is not None else daily_brief() if brief else [
+        if job and (names_other_app(job) or OTHER_SKILLS.search(job)):
+            # Pilot can't do this one, but one of his normal skills might
+            question, job = job, None
+        if job is not None:
+            # Pilot answers straight away when a job is done
+            result, answer = start_job(job, MODEL, ask_owner)
+            if answer:
+                add_chat(memory, question, answer)
+                say(answer)
+                continue
+        results = [result] if job is not None else daily_brief() if brief else [
             do_action(name, details, ask_owner, question)
             for name, details in choose_actions(question, memory)]
 
@@ -256,7 +266,8 @@ while True:
              if reading else "\nTell your owner what happened in one or two short sentences.")
             if results else
             "Nothing. You didn't do, check or look up anything, so never say you did. "
-            "If your owner asked you to do something, say you can't do that yet.")
+            "Answer questions, sums and chat as normal. But if your owner wanted something "
+            "done on the Mac, say you can't do that yet.")
 
     answer = ask_gemma(messages)
     failed = not answer

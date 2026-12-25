@@ -80,11 +80,17 @@ def open_file(name):
     return f"WORKED: opened the file {file.name}.{extra}"
 
 
-def open_website(site):
+def open_website(site, question=""):
     site = site.lower().strip().removeprefix("https://").removeprefix("http://").removeprefix("www.")
     site = WEBSITES.get(site.removesuffix(".com"), site)
     if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+(/[\w./-]*)?", site):
         return f"FAILED: {site} is not a website address."
+    # Use the browser you named, or your usual one
+    named = re.search(r"\b(safari|chrome|firefox)\b", question.lower())
+    browser = find_app(named[1]) if named else None
+    if browser:
+        run("open", "-a", str(browser), "https://" + site)
+        return f"WORKED: opened {site} in {browser.stem}."
     run("open", "https://" + site)
     return f"WORKED: opened {site}."
 
@@ -142,10 +148,11 @@ ACTIONS = {
     "open_app": (open_app, "Open an app on the Mac", {"name": "The app's name"}, "go"),
     "close_app": (close_app, "Close an app on the Mac", {"name": "The app's name"}, "ask"),
     "open_file": (open_file, "Open a document on the screen, only when they say open", {"name": "Words from the file's name"}, "go"),
-    "open_website": (open_website, "Open a website", {"site": "Address, such as youtube.com"}, "go"),
+    "open_website": (open_website, "Open a website, such as YouTube. Use only this, even if they name a browser",
+                     {"site": "Address, such as youtube.com"}, "go"),
     "search_web": (search_web, "Open a web search, only when the owner asks to search the web or Google",
                    {"query": "What to search for"}, "go"),
-    "set_volume": (set_volume, "Change the Mac's volume", {"level": "up, down, or a number from 0 to 100"}, "go"),
+    "set_volume": (set_volume, "Change the Mac's volume. For example: turn it down to 30, or make it louder", {"level": "up, down, or a number from 0 to 100"}, "go"),
     "control_music": (control_music, "Control the music playing in Spotify",
                       {"action": ["play", "pause", "next", "previous", "what is playing"]}, "go"),
     "find_music": (find_music, "Find a certain song, artist or kind of music in Spotify",
@@ -217,7 +224,7 @@ def do_action(name, details, ask_owner, question=""):
         if not ask_owner(f"You want me to {what}. Shall I?"):
             return f"NOT DONE: you asked first, and your owner said no. So you did not {what}."
     # Look at your own words too: did you give a time, or mention something secret?
-    if name in ("add_reminder", "list_emails"):
+    if name in ("add_reminder", "list_emails", "open_website"):
         details["question"] = question
     if name in ("draft_reply", "write_draft") and PRIVATE.search(question):
         return NO_SECRETS
