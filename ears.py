@@ -127,6 +127,7 @@ class Ears:
             return
         self.recording.append(block)
         self.waited += 1
+        send("level", round(min(1.0, loudness / (6 * self.speech_level)), 2))
         if loudness > self.speech_level:
             self.talked, self.quiet = self.talked + 1, 0
         else:

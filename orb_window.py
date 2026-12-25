@@ -10,7 +10,7 @@ import threading
 import time
 
 from PySide6.QtCore import QLineF, QObject, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QApplication, QWidget
 
 SIZE = 380           # width and height of the window
@@ -20,15 +20,17 @@ LOUDNESS_RATE = 30   # loudness numbers for each second of speech
 SHARP = 2            # draw at double size, so it looks crisp on a Mac screen
 FULL = 0.46 * SIZE   # distance from the middle to the outer edge
 
-# How each mood looks: spin speed, orb size, brightness, and how red it is
+# How each mood looks: spin speed, orb size, brightness, how red and how white it is,
+# and the words under it. Resting is small and dim, so that listening stands out.
 MOODS = {
-    "idle":      {"spin": 0.16, "size": 0.95, "light": 0.82, "red": 0.0},
-    "listening": {"spin": 0.30, "size": 0.80, "light": 1.00, "red": 0.0},
-    "thinking":  {"spin": 1.30, "size": 0.93, "light": 0.95, "red": 0.0},
-    "speaking":  {"spin": 0.34, "size": 0.92, "light": 0.95, "red": 0.0},
-    "pilot":     {"spin": 0.90, "size": 0.95, "light": 1.00, "red": 0.0},   # and blue
-    "error":     {"spin": 0.05, "size": 0.78, "light": 0.60, "red": 0.75},
+    "idle":      {"spin": 0.10, "size": 0.74, "light": 0.50, "red": 0.0, "white": 0.0},
+    "listening": {"spin": 0.45, "size": 0.88, "light": 1.00, "red": 0.0, "white": 0.38},
+    "thinking":  {"spin": 1.50, "size": 0.80, "light": 0.85, "red": 0.0, "white": 0.0},
+    "speaking":  {"spin": 0.34, "size": 0.88, "light": 0.95, "red": 0.0, "white": 0.0},
+    "pilot":     {"spin": 0.90, "size": 0.88, "light": 1.00, "red": 0.0, "white": 0.0},
+    "error":     {"spin": 0.05, "size": 0.72, "light": 0.60, "red": 0.75, "white": 0.0},
 }
+WORDS = {"listening": "Listening", "thinking": "Thinking", "pilot": "Working", "error": "Something went wrong"}
 
 
 def gold(strength, heat):
@@ -238,6 +240,9 @@ class Orb(QWidget):
         ]
         self.canvas = QImage(SIZE * SHARP, SIZE * SHARP, QImage.Format_ARGB32_Premultiplied)
 
+        self.blue = False         # True while Pilot mode is on
+        self.hint = ""            # what to say to wake him up
+        self.hearing = 0.0
         self.mood = "idle"
         self.since = time.monotonic()
         self.now = {**MOODS["idle"]}
@@ -258,10 +263,15 @@ class Orb(QWidget):
 
     def set_mood(self, message):
         # Change mood, and keep the loudness of the voice if there is one
-        if message.get("mood") in MOODS:
+        if message.get("mood") in MOODS and not (message["mood"] == self.mood == "listening"):
             self.mood = message["mood"]
             self.since = time.monotonic()
             self.loudness = message.get("loudness", [])
+        self.blue = message.get("blue", self.blue)
+        self.hint = message.get("hint", self.hint)
+
+        # How loud you are right now, so the orb moves with your voice too
+        self.hearing = message.get("hearing", 0.0)
 
     def follow(self):
         # If your mouse has been on another screen for a second, move there too,
@@ -298,6 +308,8 @@ class Orb(QWidget):
         # Follow how loud George is at this moment
         spot = int((now - self.since) * LOUDNESS_RATE)
         loud = self.loudness[spot] if self.mood in ("speaking", "pilot") and spot < len(self.loudness) else 0
+        if self.mood == "listening":
+            loud = self.hearing
         self.level += (loud - self.level) * (1 - math.exp(-passed * 18))
         self.update()
 
@@ -343,8 +355,15 @@ class Orb(QWidget):
             paint.drawLines(lines)
             paint.resetTransform()
 
-        # Turn it blue while Pilot has control, by swapping the red and blue in the picture
-        if self.mood == "pilot":
+        # Make it glow almost white while he listens
+        if self.now["white"] > 0.01:
+            paint.setOpacity(1)
+            paint.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+            paint.fillRect(self.canvas.rect(), QColor(255, 244, 214, int(255 * self.now["white"])))
+            paint.setCompositionMode(QPainter.CompositionMode_Plus)
+
+        # Turn it blue while Pilot mode is on, by swapping the red and blue in the picture
+        if self.blue:
             paint.end()
             self.canvas = self.canvas.rgbSwapped()
             paint = QPainter(self.canvas)
@@ -365,7 +384,50 @@ class Orb(QWidget):
             paint.translate(0, 16 * min(1, (now - self.since) * 2))
 
         paint.drawImage(QRectF(0, 0, SIZE, SIZE), self.canvas)
+        paint.setOpacity(1)
+        paint.resetTransform()
+        colour = QColor(110, 190, 255) if self.blue else QColor(255, 190, 95)
+        if self.mood == "listening":
+            self.draw_pulses(paint, now, colour)
+        self.draw_words(paint, colour)
         paint.end()
+
+    def draw_pulses(self, paint, now, colour):
+        # Rings that close in on him, as if he's drawing your voice in
+        for i in range(3):
+            part = (now * 0.75 + i / 3) % 1
+            far = FULL * (1.05 - 0.38 * part)
+            ring = QColor(colour)
+            ring.setAlphaF(0.85 * math.sin(math.pi * part))
+            paint.setPen(QPen(ring, 2 + 5 * self.level))
+            paint.setBrush(Qt.NoBrush)
+            paint.drawEllipse(QPointF(SIZE / 2, SIZE / 2), far, far)
+
+    def draw_words(self, paint, colour):
+        # A small label under the orb, so there's never any doubt
+        text = WORDS.get(self.mood, "")
+        if self.mood == "idle":
+            text = ("Pilot mode" if self.blue else "") + (" \u00b7 " if self.blue and self.hint else "") + self.hint
+        if not text:
+            return
+        bright = self.mood != "idle"
+        font = QFont("Avenir Next", 14 if bright else 12, QFont.DemiBold if bright else QFont.Medium)
+        wide = QFontMetricsF(font).horizontalAdvance(text) + (46 if self.mood == "listening" else 28)
+        box = QRectF((SIZE - wide) / 2, SIZE - 32, wide, 27)
+        edge = QColor(colour)
+        edge.setAlphaF(0.95 if bright else 0.35)
+        paint.setPen(QPen(edge, 1.4))
+        paint.setBrush(QColor(12, 13, 18, 225 if bright else 165))
+        paint.drawRoundedRect(box, 13.5, 13.5)
+        if self.mood == "listening":
+            # A dot that grows as you speak
+            paint.setPen(Qt.NoPen)
+            paint.setBrush(QColor(255, 85, 75))
+            paint.drawEllipse(QPointF(box.left() + 17, box.center().y()), 4 + 3 * self.level, 4 + 3 * self.level)
+            box = box.adjusted(18, 0, 0, 0)
+        paint.setFont(font)
+        paint.setPen(QColor(255, 255, 255, 245 if bright else 170))
+        paint.drawText(box, Qt.AlignCenter, text)
 
     def mousePressEvent(self, event):
         # Drag the orb anywhere on the screen

@@ -28,7 +28,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## How it will look
 
-A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. It shrinks and brightens when D.U.M.-E. listens. It turns blue whenever Pilot has control.
+A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. When D.U.M.-E. listens, rings close in, a label says so, and it moves with my voice. It's gold normally, and blue the whole time Pilot mode is on.
 
 ## Planned tools
 

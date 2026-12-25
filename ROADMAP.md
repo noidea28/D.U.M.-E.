@@ -23,6 +23,7 @@ Each stage should work on its own before I start the next one.
 - [x] Add idle, listening, thinking, speaking and error states
 - [x] Make it ripple with the voice
 - [x] Follow me between desktops and screens
+- [x] Show clearly when it's listening, and stay blue in Pilot mode
 
 ## Stage 3: Hearing
 

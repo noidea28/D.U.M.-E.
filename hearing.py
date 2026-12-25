@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from orb import show_mood
+from orb import set_hint, show_mood
 from voice import stop_talking
 from wakewords import MY_WORDS, get_wake_words
 
@@ -23,6 +23,7 @@ END_WORDS = ["thank you", "thanks", "that's all", "never mind", "goodbye", "bye"
 EARS = Path(__file__).parent / "ears.py"
 ears = None
 talking_together = False  # True during a conversation
+listening = False         # True from the wake word until you've finished talking
 on_stop = []              # other things to stop when you say "stop Dume"
 inbox = queue.Queue()
 
@@ -66,6 +67,7 @@ def wake_word_request(question):
     MY_WORDS.parent.mkdir(parents=True, exist_ok=True)
     MY_WORDS.write_text(json.dumps(words))
     tell_ears(json.dumps({"wake_words": words}))
+    set_hint(words[0])
     return reply
 
 
@@ -98,17 +100,24 @@ def tell_ears(message):
 
 def read_ears():
     # Deal with each message from ears.py
-    global talking_together
+    global talking_together, listening
     for line in ears.stdout:
         message = json.loads(line)
         event = message["event"]
         if event == "ready":
             say_on_screen("I can hear you now. Try saying: " + get_wake_words()[0])
+            set_hint(get_wake_words()[0])
         elif event == "wake":
+            listening = True
             show_mood("listening")
+        elif event == "level":
+            if listening:
+                show_mood("listening", hearing=message["text"])
         elif event == "heard":
+            listening = False
             inbox.put(("spoken", message["text"]))
         elif event == "nothing":
+            listening = False
             show_mood("idle")
         elif event == "stop":
             talking_together = False
@@ -146,7 +155,7 @@ def next_message(answering=0, patient=False):
     # Wait until you say or type something. When DUME has asked you a question
     # he only waits that many seconds (answering), and "stop" counts as an answer.
     # patient means he listens for longer before you need the wake word again.
-    global talking_together
+    global talking_together, listening
     while True:
         print("You: ", end="", flush=True)
         tell_ears("asked" if (answering or patient) and talking_together else "reply" if talking_together else "free")
@@ -156,6 +165,7 @@ def next_message(answering=0, patient=False):
             print("(no answer)")
             return ""
         tell_ears("busy")
+        listening = False
         show_mood("idle")
         talking_together = kind == "spoken"
         if kind == "typed":

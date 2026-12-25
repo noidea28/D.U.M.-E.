@@ -15,7 +15,7 @@ import ollama
 from actions import find_app
 from files import run
 from macprograms import get_program
-from orb import set_piloting
+from orb import set_piloting, show_mood
 from youtube import Tube, wants_youtube
 
 # The only apps Pilot may touch. Think carefully before adding more. Never add
@@ -90,6 +90,21 @@ OTHER_SKILLS = re.compile(r"\b(volume|louder|quieter|turn it (?:up|down)|mute|re
                           r"google|netflix|\w+\.(?:com|org|net|co))\b", re.IGNORECASE)
 STAYS_ON = 300       # Pilot mode switches itself off after 5 quiet minutes
 
+# Any of these switch Pilot mode on, including ways "pilot" gets misheard. The word
+# "mode" makes it clear, so the name can be quite far off.
+SWITCH_ON = re.compile(r"^(?:(?:hey|ok|okay|please|dume|dummy|now|and|so|can you|could you|will you|let's|just)[\s,]+)*"
+                       r"(?:(?:i|we) (?:need|want)(?: to (?:use|go (?:in|into|to)))? |(?:turn|switch|put) on |start |use |enter |activate |"
+                       r"go (?:in|into|to) |switch (?:to|into) |be in |give me )?(?:the |your )?"
+                       r"(?:pilots?|pilo|pylo|pylot|pie ?lot|pilate|pile it|pallet|polite|pirate|pile of|piloting|autopilot)[ -]?mode"
+                       r"(?: on| again)?(?: please| now| for me)*$|^(?:turn|switch|put) (?:the |your )?(?:pilots?|pilo|pylot|pie ?lot|pilate)(?: mode)? on$",
+                       re.IGNORECASE)
+
+# Any of these switch Pilot mode off, including ways "pilot off" gets misheard
+SWITCH_OFF = re.compile(r"^(?:(?:hey|ok|okay|please|dume|dummy|now|and)[\s,]+)*(?:"
+                        r"(?:the )?(?:pilots?|pie ?lot|pilate|pile it)(?: mode)? (?:off|of|over|stop|done|finished)"
+                        r"|(?:stop|end|exit|leave|quit|close|turn off|switch off|finish) ?(?:the )?(?:pilot|pie ?lot|pilate)(?: mode)?"
+                        r"|turn (?:the )?pilot(?: mode)? off)$", re.IGNORECASE)
+
 hands = None
 view = None
 mode = {"until": 0.0, "timer": None}
@@ -158,6 +173,12 @@ class Hands:
 def wants_pilot(question):
     # Gives back the job if you said "Pilot, ...", or None if it's just chat.
     # In Pilot mode, anything that isn't a question counts as a job too.
+    # "Please" and "thanks" at the end don't change what you mean
+    plain = re.sub(r"(?:[\s,.!?]+(?:please|now|thanks|thank you|dume|dummy|for me))+$", "", question.strip(" .!?"), flags=re.IGNORECASE)
+    if SWITCH_OFF.match(plain):
+        return "off"
+    if SWITCH_ON.match(plain):
+        return "on"
     match = PILOT.match(question.strip())
     if match:
         return match[1].strip(" .!?")
@@ -172,7 +193,7 @@ def wants_pilot(question):
 def pilot_mode(on):
     # Pilot mode lets you give one job after another without saying "Pilot" each time
     keep_on() if on else switch_off()
-    return ("[happy] Pilot mode is on. Tell me what to do, one job at a time. Say Pilot off when you're finished."
+    return ("[happy] Pilot mode is on. Tell me what to do, one job at a time. Say Pilot mode off when you're finished."
             if on else "[happy] Pilot mode is off. You're back in charge.")
 
 
@@ -196,6 +217,12 @@ def switch_off():
         mode["timer"].cancel()
     mode["until"] = 0.0
     set_piloting(False)
+
+
+def is_false_claim(answer):
+    # Did the AI say Pilot mode is on when it isn't? Only the code above can switch it on.
+    return not is_on() and bool(re.search(r"\bpilot mode is (?:now )?(?:on|active|ready|enabled)|"
+                                          r"\b(?:turned|switched) on pilot|\bpilot mode (?:activated|enabled|engaged)", answer, re.IGNORECASE))
 
 
 def start_job(job, model, ask_owner):
@@ -367,6 +394,7 @@ def fly(job, model, ask_owner):
         return f"FAILED: Pilot isn't allowed to use {other}. It can only use {', '.join(ALLOWED)}."
     hands, view = Hands(), Show()
     set_piloting(True)
+    show_mood("pilot")
     result = "FAILED: Pilot couldn't start."
     try:
         try:

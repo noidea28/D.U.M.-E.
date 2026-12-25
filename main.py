@@ -51,7 +51,7 @@ import study
 
 # Our own file, pilot.py, which clicks and types in apps for you
 from youtube import wants_youtube
-from pilot import OTHER_SKILLS, is_on, names_other_app, start_job, stop_pilot, wants_pilot
+from pilot import OTHER_SKILLS, is_false_claim, is_on, names_other_app, start_job, stop_pilot, wants_pilot
 
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
@@ -280,7 +280,9 @@ while True:
             result, answer = start_job(job, MODEL, ask_owner)
             if answer:
                 # Video titles are written by strangers, so they count as outside words
-                add_chat(memory, question, answer, outside=wants_youtube(job))
+                # Switching Pilot mode on or off isn't remembered, so he can't copy it later
+                if job.lower() not in ("", "on", "off"):
+                    add_chat(memory, question, answer, outside=wants_youtube(job))
                 say(answer)
                 continue
         results = ([result] if job is not None else daily_brief() if brief else
@@ -316,6 +318,8 @@ while True:
             "done on the Mac, say you can't do that yet.")
 
     answer = ask_gemma(messages)
+    if answer and is_false_claim(answer):
+        answer = "[sigh] I haven't switched Pilot mode on. To do that, say: Pilot mode on."
     failed = not answer
     if answer:
         # Save this question and answer for next time
