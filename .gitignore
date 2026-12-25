@@ -3,4 +3,5 @@
 
 # Files Python and macOS make by themselves
 __pycache__/
+.venv/
 .DS_Store

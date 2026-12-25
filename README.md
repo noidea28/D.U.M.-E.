@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 8 done.** Only email and a setup guide are left. You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, quizzes me on my own notes, clicks and types in simple apps when I say "Pilot", and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 8 done.** Only email is left. You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, quizzes me on my own notes, clicks and types in simple apps when I say "Pilot", and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. **[Set it up on your own Mac](SETUP.md)**, or follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -56,6 +56,9 @@ These are the rules I'm building it around:
 
 - Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) and by DUM-E from Marvel's Iron Man films
 - Weather data by [Open-Meteo](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Voice made with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), from a computer-made [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice, using the [CosyVoice 2](https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B) speech tokenizer (both Apache 2.0)
 - Built with help from Claude
+
+My code is under the [MIT licence](LICENSE). The AI models and packages it uses have their own licences.
 
 This is a fan project. It isn't affiliated with or endorsed by Marvel or Disney.
