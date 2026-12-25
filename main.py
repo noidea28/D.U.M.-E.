@@ -26,7 +26,7 @@ from brain import show_brain
 from orb import start_orb, show_mood
 
 # Our own file, hearing.py, which lets you speak or type to DUME
-from hearing import start_hearing, start_listening_now, next_message, wake_word_request
+from hearing import on_stop, start_hearing, start_listening_now, next_message, wake_word_request
 
 # Our own file, seeing.py, which takes a photo when you ask DUME to look
 from seeing import wants_look, take_photo, LOOK
@@ -39,6 +39,9 @@ from daily import daily_brief, wants_brief
 
 # Our own file, study.py, for reading files, quizzes and revision notes
 import study
+
+# Our own file, pilot.py, which clicks and types in apps for you
+from pilot import fly, stop_pilot, wants_pilot
 
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
@@ -70,6 +73,7 @@ Rules:
 - You can also open and close apps, open documents and websites, change the volume, control Spotify,
   check the weather, read the calendar, and add and read reminders.
   You can't add anything to the calendar, but you can offer a reminder instead.
+- You can control a few simple apps, but only when your owner starts by saying Pilot.
 - You can read documents and code your owner names, quiz them, make revision notes,
   and explain text or errors they copied.
   Only say you did one of these if WHAT YOU JUST DID says it WORKED.
@@ -133,6 +137,9 @@ def say(text):
 
 # Let the quiz talk and listen
 study.connect(say=say, listen=next_message, model=MODEL)
+
+# Let your voice stop Pilot too
+on_stop.append(stop_pilot)
 
 start_orb()
 print("DUME is ready. Speak or type to me. Type quit to stop.")
@@ -218,7 +225,8 @@ while True:
     else:
         show_mood("thinking")
         brief = wants_brief(question)
-        results = daily_brief() if brief else [
+        job = wants_pilot(question)
+        results = [fly(job, MODEL, ask_owner, say)] if job is not None else daily_brief() if brief else [
             do_action(name, details, ask_owner, question)
             for name, details in choose_actions(question, memory)]
 

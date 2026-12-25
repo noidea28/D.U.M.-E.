@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 5 done.** You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, quizzes me on my own notes, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 8 done.** Only email and a setup guide are left. You can talk to D.U.M.-E. or type, and it answers out loud in character. It has its own Mac app that wakes it up when I say "Hey Dume". It remembers old chats, looks at what I'm holding up when I ask, opens apps and files, controls Spotify and the volume, sets reminders, gives me a morning brief, quizzes me on my own notes, clicks and types in simple apps when I say "Pilot", and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -27,7 +27,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## How it will look
 
-A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. It shrinks and brightens when D.U.M.-E. listens. Later, it will turn blue whenever Pilot has control.
+A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. It shrinks and brightens when D.U.M.-E. listens. It turns blue whenever Pilot has control.
 
 ## Planned tools
 

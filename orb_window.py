@@ -26,6 +26,7 @@ MOODS = {
     "listening": {"spin": 0.30, "size": 0.80, "light": 1.00, "red": 0.0},
     "thinking":  {"spin": 1.30, "size": 0.93, "light": 0.95, "red": 0.0},
     "speaking":  {"spin": 0.34, "size": 0.92, "light": 0.95, "red": 0.0},
+    "pilot":     {"spin": 0.90, "size": 0.95, "light": 1.00, "red": 0.0},   # and blue
     "error":     {"spin": 0.05, "size": 0.78, "light": 0.60, "red": 0.75},
 }
 
@@ -296,7 +297,7 @@ class Orb(QWidget):
 
         # Follow how loud George is at this moment
         spot = int((now - self.since) * LOUDNESS_RATE)
-        loud = self.loudness[spot] if self.mood == "speaking" and spot < len(self.loudness) else 0
+        loud = self.loudness[spot] if self.mood in ("speaking", "pilot") and spot < len(self.loudness) else 0
         self.level += (loud - self.level) * (1 - math.exp(-passed * 18))
         self.update()
 
@@ -341,6 +342,12 @@ class Orb(QWidget):
             paint.setPen(QPen(gold(0.75, 0.5), 1.5))
             paint.drawLines(lines)
             paint.resetTransform()
+
+        # Turn it blue while Pilot has control, by swapping the red and blue in the picture
+        if self.mood == "pilot":
+            paint.end()
+            self.canvas = self.canvas.rgbSwapped()
+            paint = QPainter(self.canvas)
 
         # Turn it red when something goes wrong
         if self.now["red"] > 0.01:

@@ -23,6 +23,7 @@ END_WORDS = ["thank you", "thanks", "that's all", "never mind", "goodbye", "bye"
 EARS = Path(__file__).parent / "ears.py"
 ears = None
 talking_together = False  # True during a conversation
+on_stop = []              # other things to stop when you say "stop Dume"
 inbox = queue.Queue()
 
 
@@ -112,6 +113,8 @@ def read_ears():
         elif event == "stop":
             talking_together = False
             stop_talking()
+            for stop in on_stop:
+                stop()
         elif event == "blocked":
             say_on_screen("I can't hear anything. Allow the microphone in System Settings > "
                           "Privacy & Security > Microphone, then restart me.")

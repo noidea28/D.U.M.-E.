@@ -61,8 +61,9 @@ Each stage should work on its own before I start the next one.
 
 ## Stage 8: Pilot
 
-- [ ] Read the buttons and text fields in a window
-- [ ] Click and type
-- [ ] Ask before risky actions
-- [ ] Stop on Esc twice or when I move the mouse
-- [ ] Turn the orb blue while Pilot is on
+- [x] Read the buttons and text fields in a window
+- [x] Click and type
+- [x] Ask before risky actions
+- [x] Stop on Esc twice or when I move the mouse
+- [x] Turn the orb blue while Pilot is on
+- [ ] Let Pilot use more apps, once it's proven reliable

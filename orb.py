@@ -7,6 +7,14 @@ from pathlib import Path
 
 WINDOW = Path(__file__).parent / "orb_window.py"
 window = None
+piloting = False
+
+
+def set_piloting(on):
+    # The orb stays blue the whole time Pilot has control
+    global piloting
+    piloting = on
+    show_mood("pilot" if on else "idle")
 
 
 def start_orb():
@@ -18,9 +26,11 @@ def start_orb():
 
 
 def show_mood(mood, loudness=()):
-    # Moods: idle, listening, thinking, speaking or error.
+    # Moods: idle, listening, thinking, speaking, pilot or error.
     # loudness is a list from 0 to 1, with 30 numbers for each second of speech.
     global window
+    if piloting:
+        mood = "pilot"
     if window is None:
         return
     try:
