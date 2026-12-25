@@ -1,7 +1,7 @@
 # DUME's memory: saves every chat, sums up the old ones, and searches them
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 # Kept outside the project folder, so it never goes on GitHub
@@ -115,7 +115,7 @@ def build_messages(personality, memory, question):
 
     # Put it next to the question as notes (Gemma follows this best)
     notes = (
-        f"YOUR MEMORY\nToday's date: {date.today():%A %d %B %Y}\n\n"
+        f"YOUR MEMORY\nIt is now {datetime.now():%A %d %B %Y, %-I:%M %p}\n\n"
         "Facts your owner asked you to remember:\n" + facts +
         "\n\nSummary of your older chats:\n" + (memory["summary"] or "- none") +
         "\n\nOld chats that may help:\n" + (found or "- none") +

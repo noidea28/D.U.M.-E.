@@ -41,6 +41,7 @@ ABOUT = {
     "NSMicrophoneUsageDescription": "DUME listens for his wake words. Nothing you say is recorded.",
     "NSCameraUsageDescription": "DUME takes one photo, only when you ask him to look at something.",
     "NSAppleEventsUsageDescription": "DUME controls Spotify and closes apps when you ask him to.",
+    "NSCalendarsFullAccessUsageDescription": "DUME reads out your events when you ask. He never changes them.",
     "NSDocumentsFolderUsageDescription": "DUME's files and memory are kept in Documents.",
     "NSDesktopFolderUsageDescription": "DUME finds your files when you ask him to open one.",
     "NSDownloadsFolderUsageDescription": "DUME finds your files when you ask him to open one.",

@@ -11,6 +11,7 @@ import ollama
 
 # Used to find and remove mood tags like [happy]
 import re
+from datetime import datetime
 
 # Our own file, voice.py, which makes DUME talk
 from voice import speak
@@ -32,6 +33,9 @@ from seeing import wants_look, take_photo, LOOK
 
 # Our own file, actions.py, which holds everything DUME may do on your Mac
 from actions import TOOLS, do_action
+
+# Our own file, daily.py, for the good morning brief
+from daily import daily_brief, wants_brief
 
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
@@ -60,7 +64,9 @@ Rules:
   If something isn't there, say you don't remember it.
 - The owner may be speaking out loud, so ignore small mishearings.
 - You can chat, and look through the camera when your owner asks you to look at something.
-- You can also open and close apps, open documents and websites, change the volume and control Spotify.
+- You can also open and close apps, open documents and websites, change the volume, control Spotify,
+  check the weather, and read the calendar, and add and read reminders.
+  You can't add anything to the calendar, but you can offer a reminder instead.
   Only say you did one of these if WHAT YOU JUST DID says it WORKED.
 - If your owner is upset or in trouble, stop joking and give calm, clear help.
 """
@@ -91,14 +97,16 @@ def choose_actions(question, memory):
     # Decide whether you asked for something to be done on the Mac. This step has
     # no personality or old jokes in it, so DUME can't just pretend he did it.
     last = memory["chats"][-1] if memory["chats"] else None
-    before = f"Just before this, the owner said: {last['you']}\n" if last else ""
+    before = (f"Just before this, the owner said: {last['you']}\n"
+              f"The assistant answered: {last['dume']}\n") if last else ""
     reply = ollama.chat(model=MODEL, think=False, tools=TOOLS, messages=[
         {"role": "system", "content":
             "You choose tools for a Mac assistant. Use tools only if the owner's new message "
             "asks for something to be done on the Mac right now. Use one tool for each thing they asked for. "
             "If they are chatting, asking a question, or want something none of the tools can do, "
             "don't use a tool and only write: NONE. Never use a different tool as a replacement."},
-        {"role": "user", "content": before + "The owner's new message: " + question},
+        {"role": "user", "content": f"It is now {datetime.now():%A %Y-%m-%d %H:%M}.\n" + before +
+            "The owner's new message: " + question},
     ], options={"num_predict": 200, "num_ctx": 8192, "temperature": 0})
     return [(call.function.name, call.function.arguments)
             for call in reply.message.tool_calls or []][:4]
@@ -195,8 +203,10 @@ while True:
     # If you didn't ask him to look, see if you want something done on the Mac
     else:
         show_mood("thinking")
-        results = [do_action(name, details, ask_owner)
-                   for name, details in choose_actions(question, memory)]
+        brief = wants_brief(question)
+        results = daily_brief() if brief else [
+            do_action(name, details, ask_owner, question)
+            for name, details in choose_actions(question, memory)]
 
         # If you said no, just say so (no jokes about what might have happened)
         if results and all(result.startswith("NOT DONE") for result in results):
@@ -205,9 +215,12 @@ while True:
             speak(answer)
             continue
         messages[-1]["content"] += "\n\nWHAT YOU JUST DID\n" + (
-            "\n".join(results) + "\nTell your owner what happened in one or two short sentences."
+            "\n".join(results) + ("\nGive your owner their brief: a warm greeting, then the weather, calendar and reminders, "
+             "then one short joke. Use up to eight short sentences. Skip any part that is empty."
+             if brief else "\nTell your owner what happened in one or two short sentences.")
             if results else
-            "Nothing on the Mac. If your owner asked you to do something there, say you can't do that yet.")
+            "Nothing. You didn't do, check or look up anything, so never say you did. "
+            "If your owner asked you to do something, say you can't do that yet.")
 
     answer = ask_gemma(messages)
     failed = not answer

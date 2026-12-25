@@ -5,9 +5,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-# DUME's own small camera program, and where the finished version is kept
-SOURCE = Path(__file__).parent / "camera.m"
-CAMERA = Path.home() / "Library" / "Application Support" / "DUME" / "camera"
+# Our own file, macprograms.py, which builds the small camera program
+from macprograms import get_program
 
 # The camera only comes on when you say something like these
 ASKING_TO_LOOK = re.compile(
@@ -38,18 +37,6 @@ def wants_look(question):
     return bool(ASKING_TO_LOOK.search(question) or MISHEARD.search(question))
 
 
-def get_camera():
-    # Build DUME's camera program the first time, or again if camera.m changes
-    if CAMERA.exists() and CAMERA.stat().st_mtime > SOURCE.stat().st_mtime:
-        return CAMERA
-    CAMERA.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["clang", "-fobjc-arc", "-O2", "-framework", "Foundation", "-framework", "AVFoundation",
-                    "-framework", "CoreImage", "-framework", "CoreMedia", "-framework", "CoreVideo",
-                    "-framework", "CoreGraphics", str(SOURCE), "-o", str(CAMERA)],
-                   check=True, capture_output=True, text=True, timeout=60)
-    return CAMERA
-
-
 def take_photo():
     # Take one photo and give it back, or None if the camera didn't work
     try:
@@ -57,7 +44,7 @@ def take_photo():
         with tempfile.TemporaryDirectory() as folder:
             photo = Path(folder) / "photo.jpg"
             # The long wait is for the first time, when your Mac asks for permission
-            done = subprocess.run([str(get_camera()), str(photo)],
+            done = subprocess.run([get_program("camera"), str(photo)],
                                   capture_output=True, text=True, timeout=80)
             if done.returncode == 0 and photo.exists():
                 return photo.read_bytes()

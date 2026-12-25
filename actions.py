@@ -6,6 +6,9 @@ import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
+# Our own file, daily.py, for the weather, reminders and calendar
+from daily import add_reminder, get_weather, list_events, list_reminders, set_home_town
+
 HOME = Path.home()
 
 # DUME may only open these kinds of file. Programs and scripts are left out on
@@ -167,6 +170,20 @@ ACTIONS = {
                       {"action": ["play", "pause", "next", "previous", "what is playing"]}, "go"),
     "find_music": (find_music, "Find a certain song, artist or kind of music in Spotify",
                    {"query": "Song, artist or kind of music"}, "go"),
+    "get_weather": (get_weather, "Check the weather forecast",
+                    {"place": "The town they named, or home if they didn't name one",
+                     "day": "today, tomorrow, or a day such as friday"}, "go"),
+    "set_home_town": (set_home_town, "Save the town the owner lives in, only when they say where they live",
+                      {"town": "The town's name"}, "go"),
+    "add_reminder": (add_reminder, "Add a reminder with a day and time. Only for reminders: "
+                     "never use this when they want something put on their calendar",
+                     {"text": "What to be reminded about, such as: do my homework",
+                      "when": "The day and time as YYYY-MM-DD HH:MM in 24-hour time. "
+                              "Write unclear if they gave no time"}, "go"),
+    "list_events": (list_events, "Read out what is on the owner's calendar, such as lessons, plans and appointments",
+                    {"day": "today, tomorrow, or a day such as friday"}, "go"),
+    "list_reminders": (list_reminders, "Read out the owner's reminders",
+                       {"day": "today, tomorrow, or a day such as friday"}, "go"),
 }
 
 
@@ -185,7 +202,7 @@ def make_tools():
 TOOLS = make_tools()
 
 
-def do_action(name, details, ask_owner):
+def do_action(name, details, ask_owner, question=""):
     # Check an action, ask you first if it's risky, then do it
     if name not in ACTIONS:
         return f"FAILED: {name} is not something DUME can do."
@@ -197,6 +214,9 @@ def do_action(name, details, ask_owner):
         what = name.split("_")[0] + " " + " ".join(details.values())
         if not ask_owner(f"You want me to {what}. Shall I?"):
             return f"NOT DONE: you asked first, and your owner said no. So you did not {what}."
+    # Reminders also look at your own words, to check you really gave a time
+    if name == "add_reminder":
+        details["question"] = question
     try:
         return action(**details)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as problem:
