@@ -22,6 +22,9 @@ from hearing import start_hearing, next_message, wake_word_request
 # Our own file, seeing.py, which takes a photo when you ask DUME to look
 from seeing import wants_look, take_photo, LOOK
 
+# Our own file, actions.py, which holds everything DUME may do on your Mac
+from actions import TOOLS, do_action
+
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
 
@@ -49,7 +52,8 @@ Rules:
   If something isn't there, say you don't remember it.
 - The owner may be speaking out loud, so ignore small mishearings.
 - You can chat, and look through the camera when your owner asks you to look at something.
-  Never claim you opened, changed or sent something.
+- You can also open and close apps, open documents and websites, change the volume and control Spotify.
+  Only say you did one of these if WHAT YOU JUST DID says it WORKED.
 - If your owner is upset or in trouble, stop joking and give calm, clear help.
 """
 
@@ -73,6 +77,31 @@ def ask_gemma(messages):
 
     # Nothing usable came back
     return None
+
+
+def choose_actions(question, memory):
+    # Decide whether you asked for something to be done on the Mac. This step has
+    # no personality or old jokes in it, so DUME can't just pretend he did it.
+    last = memory["chats"][-1] if memory["chats"] else None
+    before = f"Just before this, the owner said: {last['you']}\n" if last else ""
+    reply = ollama.chat(model=MODEL, think=False, tools=TOOLS, messages=[
+        {"role": "system", "content":
+            "You choose tools for a Mac assistant. Use tools only if the owner's new message "
+            "asks for something to be done on the Mac right now. Use one tool for each thing they asked for. "
+            "If they are chatting, asking a question, or want something none of the tools can do, "
+            "don't use a tool and only write: NONE. Never use a different tool as a replacement."},
+        {"role": "user", "content": before + "The owner's new message: " + question},
+    ], options={"num_predict": 200, "num_ctx": 8192, "temperature": 0})
+    return [(call.function.name, call.function.arguments)
+            for call in reply.message.tool_calls or []][:4]
+
+
+def ask_owner(question):
+    # Ask a yes or no question. Anything that isn't clearly yes means no.
+    print("DUME:", question)
+    speak(question)
+    answer = next_message(answering=True).lower().strip(" .!,")
+    return bool(re.match(r"(yes|yeah|yep|yup|sure|go ahead|do it|okay|ok)\b(?!.*\b(no|not|don't|stop|wait)\b)", answer))
 
 
 start_orb()
@@ -104,8 +133,7 @@ while True:
         topic = question[7:].strip(" .!").removeprefix("that ")
         if topic.lower() == "everything":
             # Wiping it all can't be undone, so check first
-            print("DUME: Erase all my memories? Say or type yes.")
-            if next_message().lower().strip(" .!") != "yes":
+            if not ask_owner("That erases all my memories for good. Shall I?"):
                 print("DUME: Phew. I kept everything.")
                 continue
             topic = ""
@@ -151,7 +179,23 @@ while True:
         messages = build_messages(PERSONALITY + LOOK, {**memory, "chats": []}, question)
         messages[-1]["images"] = [photo]
 
-    # Send it all to Gemma and wait for a reply
+    # If you didn't ask him to look, see if you want something done on the Mac
+    else:
+        show_mood("thinking")
+        results = [do_action(name, details, ask_owner)
+                   for name, details in choose_actions(question, memory)]
+
+        # If you said no, just say so (no jokes about what might have happened)
+        if results and all(result.startswith("NOT DONE") for result in results):
+            answer = "[happy] Okay, I left it alone."
+            print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+            speak(answer)
+            continue
+        messages[-1]["content"] += "\n\nWHAT YOU JUST DID\n" + (
+            "\n".join(results) + "\nTell your owner what happened in one or two short sentences."
+            if results else
+            "Nothing on the Mac. If your owner asked you to do something there, say you can't do that yet.")
+
     answer = ask_gemma(messages)
     failed = not answer
     if answer:

@@ -40,9 +40,9 @@ Each stage should work on its own before I start the next one.
 
 ## Stage 5: Mac control
 
-- [ ] Block risky actions in code until I say yes
-- [ ] Open apps and files
-- [ ] Control volume and music
+- [x] Block risky actions in code until I say yes
+- [x] Open apps, files and websites
+- [x] Control the volume and Spotify
 
 ## Stage 6: Daily life
 
