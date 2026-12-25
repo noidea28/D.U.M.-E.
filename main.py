@@ -16,6 +16,9 @@ from brain import show_brain
 # Our own file, orb.py, which shows DUME's orb on the desktop
 from orb import start_orb, show_mood
 
+# Our own file, hearing.py, which lets you speak or type to DUME
+from hearing import start_hearing, next_message
+
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
 
@@ -41,6 +44,7 @@ Rules:
 - Never make up facts. If you don't know something, say so.
 - You remember past chats, but only what is written in YOUR MEMORY.
   If something isn't there, say you don't remember it.
+- The owner may be speaking out loud, so ignore small mishearings.
 - You can only chat for now. Never claim you opened, changed or sent something.
 - If your owner is upset or in trouble, stop joking and give calm, clear help.
 """
@@ -68,15 +72,16 @@ def ask_gemma(messages):
 
 
 start_orb()
-print("DUME is ready. Type quit to stop.")
+print("DUME is ready. Speak or type to me. Type quit to stop.")
+start_hearing()
 
 # Keep chatting until the user quits
 while True:
-    # Wait for the user to type, and remove extra spaces from the ends
-    question = input("You: ").strip()
+    # Wait for the user to speak or type
+    question = next_message()
 
-    # Stop the program if the user types quit or exit
-    if question.lower() in ("quit", "exit"):
+    # Stop the program if the user says quit or exit
+    if question.lower().strip(" .!") in ("quit", "exit"):
         break
 
     # If nothing was typed, go back and ask again
@@ -88,7 +93,8 @@ while True:
         topic = question[7:].strip(" .!").removeprefix("that ")
         if topic.lower() == "everything":
             # Wiping it all can't be undone, so check first
-            if input("Erase all my memories? Type yes: ").strip().lower() != "yes":
+            print("DUME: Erase all my memories? Say or type yes.")
+            if next_message().lower().strip(" .!") != "yes":
                 print("DUME: Phew. I kept everything.")
                 continue
             topic = ""

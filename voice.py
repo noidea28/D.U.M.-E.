@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import wave
 from pathlib import Path
@@ -26,6 +27,10 @@ VOICE_FOLDER = Path.home() / "Documents" / "DUME-voice"
 
 # Load the voice once, so every reply is quick
 model = load_model(VOICE_FOLDER)
+
+# The sound playing right now, and a switch that means "stop talking"
+player = None
+stopped = threading.Event()
 
 
 def split_text(text):
@@ -55,9 +60,18 @@ def measure_loudness(sound, rate):
     return [round(value / loudest, 2) for value in loud]
 
 
+def stop_talking():
+    # Go quiet straight away (hearing.py calls this when you say "Dume stop")
+    stopped.set()
+    if player:
+        player.terminate()
+
+
 def speak(text):
+    global player
     player = None
     ends_at = 0
+    stopped.clear()
 
     # Keep the sound files in a temporary folder that deletes itself afterwards
     with tempfile.TemporaryDirectory() as folder:
@@ -71,7 +85,8 @@ def speak(text):
 
             # Let the last piece finish, then play this one. The Mac's own player
             # runs separately, so getting the next piece ready can't cause static.
-            time.sleep(max(0, ends_at - time.time()))
+            if stopped.wait(max(0, ends_at - time.time())):
+                break
             player = subprocess.Popen(["afplay", str(file)])
             show_mood("speaking", measure_loudness(sound, parts[0].sample_rate))
 

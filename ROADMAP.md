@@ -25,29 +25,35 @@ Each stage should work on its own before I start the next one.
 
 ## Stage 3: Hearing
 
-- [ ] Show the listening state on the orb
-- [ ] Turn speech into text offline
-- [ ] Add the "Dume" wake word
-- [ ] Stop talking when I say "Dume, stop"
+- [x] Show the listening state on the orb
+- [x] Turn speech into text offline
+- [x] Add my own wake words, such as "Hey Dume"
+- [x] Stop talking when I say "be quiet"
 
-## Stage 4: Mac control
+## Stage 4: Seeing
+
+- [ ] Take one photo with the camera, only when I ask
+- [ ] Answer "what is this I'm holding up?" using the AI on my Mac
+- [ ] Delete the photo straight afterwards
+
+## Stage 5: Mac control
 
 - [ ] Block risky actions in code until I say yes
 - [ ] Open apps and files
 - [ ] Control volume and music
 
-## Stage 5: Daily life
+## Stage 6: Daily life
 
 - [ ] Reminders and calendar
 - [ ] Weather and a morning brief
 - [ ] Read and draft emails, but never send them by itself
 
-## Stage 6: School and coding
+## Stage 7: School and coding
 
 - [ ] Summarise and explain files
 - [ ] Help understand coding errors
 
-## Stage 7: Pilot
+## Stage 8: Pilot
 
 - [ ] Read the buttons and text fields in a window
 - [ ] Click and type

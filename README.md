@@ -4,7 +4,7 @@
 
 Created by [@noidea28](https://github.com/noidea28)
 
-> **Status: stage 2 done.** You can chat with D.U.M.-E. by typing, and it answers out loud in character. It remembers old chats, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
+> **Status: stage 3 done.** You can talk to D.U.M.-E. or type, and it answers out loud in character. It wakes up when I say "Hey Dume", remembers old chats, and can show what it has learned as a 3D brain. A gold hologram orb floats on the desktop and moves with its voice. The voice files and setup guide aren't here yet. Follow along in the [roadmap](ROADMAP.md).
 
 ## The idea
 
@@ -16,7 +16,8 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## What it will do
 
-- **Talk:** a jokey British voice with real expression, and a "Dume" wake word
+- **Talk:** a jokey British voice with real expression, and my own wake words
+- **See:** look at what I'm holding up, only when I ask
 - **Think privately:** the AI model runs on my Mac, not in the cloud
 - **Remember:** keep facts and old chats on my Mac, and show them as a glowing 3D brain when I ask
 - **Control the Mac:** open apps, change the volume, play music and find files
@@ -26,7 +27,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## How it will look
 
-A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. Later, it will react when D.U.M.-E. listens, and turn blue whenever Pilot has control.
+A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. It shrinks and brightens when D.U.M.-E. listens. Later, it will turn blue whenever Pilot has control.
 
 ## Planned tools
 
@@ -35,7 +36,8 @@ A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, 
 | Language | Python |
 | AI brain | [Gemma 4 12B](https://ollama.com/library/gemma4:12b), running offline in [Ollama](https://ollama.com) |
 | Voice | [Chatterbox Turbo](https://github.com/resemble-ai/chatterbox), running offline, with a computer-made voice from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) |
-| Hearing | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), running offline |
+| Wake words | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), running offline |
+| Hearing | Whisper Large v3 Turbo with [mlx-audio](https://github.com/Blaizzy/mlx-audio), running offline |
 | Desktop orb | PySide6 |
 | Pilot | macOS Accessibility and Quartz |
 
