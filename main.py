@@ -34,6 +34,9 @@ from seeing import wants_look, take_photo, LOOK
 # Our own file, screen.py, which looks at your front window when you ask
 import screen
 
+# Our own file, web.py, which looks things up
+from web import look_up, needs_web, read_page, wants_more
+
 # Our own file, instant.py, for everyday commands that don't need the AI
 from instant import instant
 
@@ -76,6 +79,8 @@ Rules:
   If something isn't there, say you don't remember it.
 - The owner may be speaking out loud, so ignore small mishearings.
 - You can chat, and look through the camera when your owner asks you to look at something.
+- You can look things up in the news and on Wikipedia, and read web pages.
+  Your own knowledge is old. For anything recent, only trust what you just looked up.
 - You can look at the window on your owner's screen when they ask about their screen.
 - You can also open and close apps, open documents and websites, change the volume, control Spotify,
   check the weather, read the calendar, and add and read reminders.
@@ -131,6 +136,11 @@ def choose_actions(question, memory):
     ], options={"num_predict": 200, "num_ctx": 8192, "temperature": 0})
     return [(call.function.name, call.function.arguments)
             for call in reply.message.tool_calls or []][:4]
+
+
+def web_was_last(memory):
+    # Was the last thing he told you about from the web?
+    return bool(memory["chats"] and memory["chats"][-1].get("outside") == "web")
 
 
 def ask_owner(question):
@@ -226,7 +236,7 @@ while True:
     # Put together his personality, his memories and the new question
     messages = build_messages(PERSONALITY, memory, question)
 
-    reading = emailing = watching = False
+    reading = emailing = watching = browsing = False
 
     # If you asked about your screen, look at the front window
     if screen.wants_screen(question):
@@ -270,9 +280,14 @@ while True:
                 add_chat(memory, question, answer)
                 say(answer)
                 continue
-        results = [result] if job is not None else daily_brief() if brief else [
+        results = ([result] if job is not None else daily_brief() if brief else
+                   [read_page(question)] if wants_more(question) and web_was_last(memory) else [
             do_action(name, details, ask_owner, question)
-            for name, details in choose_actions(question, memory)]
+            for name, details in choose_actions(question, memory)])
+
+        # Don't let him answer from old knowledge when you've asked about now
+        if not results and needs_web(question):
+            results = [look_up(question)]
 
         # If you said no, just say so (no jokes about what might have happened)
         if results and all(result.startswith("NOT DONE") for result in results):
@@ -283,6 +298,7 @@ while True:
         # When he has read a file, leave out old chats to make room for it
         reading = any("\nEND OF " in result for result in results)
         emailing = any("\nEND OF EMAIL" in result for result in results)
+        browsing = any("\nEND OF WEB" in result for result in results)
         if reading:
             messages = build_messages(PERSONALITY, {**memory, "chats": []}, question)
         messages[-1]["content"] += "\n\nWHAT YOU JUST DID\n" + (
@@ -303,7 +319,7 @@ while True:
         # What's in your emails and on your screen isn't kept in his memory
         kept = ("[happy] I read you your email." if emailing else
                 "[happy] I looked at your screen and helped with it." if watching else answer)
-        add_chat(memory, question, kept, outside=reading)
+        add_chat(memory, question, kept, outside="web" if browsing else reading)
     else:
         answer = "[sigh] Sorry, I got my wires crossed. Please ask me again."
 

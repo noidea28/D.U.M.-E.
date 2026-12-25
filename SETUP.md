@@ -79,6 +79,8 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 
 - "What's the weather like?" (he asks for your town the first time)
 - "Good morning"
+- "What's in the news?", then "Tell me more about the second one"
+- "Who won the Formula 1 this year?"
 - "Remind me to do my homework at 6"
 - "What am I holding?"
 - "What does this error on my screen mean?"
@@ -109,7 +111,7 @@ These stay on your Mac, outside the project folder, so they can't end up on GitH
 - `Documents/DUME-memory`: your chats, facts, town and wake words
 - `Documents/DUME-notes`: revision notes he makes for you
 
-The internet is only used for the downloads above, the weather (only the town is sent) and websites or searches you ask him to open.
+The internet is only used for the downloads above, the weather (only the town is sent), looking things up (only the search words are sent), and websites you ask him to open.
 
 ## Removing him
 

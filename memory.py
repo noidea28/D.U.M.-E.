@@ -38,7 +38,7 @@ def add_chat(memory, question, answer, outside=False):
     # came from a file or email, so it could contain somebody else's words.
     chat = {"date": str(date.today()), "you": question, "dume": answer}
     if outside:
-        chat["outside"] = True
+        chat["outside"] = outside
     memory["chats"].append(chat)
     save_memory(memory)
 

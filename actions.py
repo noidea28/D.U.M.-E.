@@ -14,6 +14,7 @@ from daily import add_reminder, get_weather, list_events, list_reminders, set_ho
 from emails import NO_SECRETS, PRIVATE, REPLYING, current, draft_reply, list_emails, read_email, write_draft
 from files import SAFE_FILES, find_file, run
 from study import make_notes, quiz_me, read_copied, read_file
+from web import get_news, look_up, read_page
 
 HOME = Path.home()
 
@@ -150,8 +151,14 @@ ACTIONS = {
     "open_file": (open_file, "Open a document on the screen, only when they say open", {"name": "Words from the file's name"}, "go"),
     "open_website": (open_website, "Open a website, such as YouTube. Use only this, even if they name a browser",
                      {"site": "Address, such as youtube.com"}, "go"),
-    "search_web": (search_web, "Open a web search, only when the owner asks to search the web or Google",
+    "search_web": (search_web, "Open a web search on the screen, only when the owner says Google",
                    {"query": "What to search for"}, "go"),
+    "get_news": (get_news, "Get news headlines", {"topic": "top for the main news, or a subject such as football"}, "go"),
+    "look_up": (look_up, "Look up a fact on Wikipedia and in the news. Use this for anything recent, sport results, "
+                "prices, records, people in the news, or facts that may have changed",
+                {"query": "Two to six search words, such as: Wimbledon 2026 winner"}, "go"),
+    "read_page": (read_page, "Read a web page by its address, or one of the news stories just mentioned",
+                  {"which": "The address, or which story, such as the second one"}, "go"),
     "set_volume": (set_volume, "Change the Mac's volume. For example: turn it down to 30, or make it louder", {"level": "up, down, or a number from 0 to 100"}, "go"),
     "control_music": (control_music, "Control the music playing in Spotify",
                       {"action": ["play", "pause", "next", "previous", "what is playing"]}, "go"),
@@ -179,7 +186,7 @@ ACTIONS = {
                      "say": "What the owner wants to say"}, "go"),
     "write_draft": (write_draft, "Write a draft of a new email. This never sends it",
                     {"about": "The subject, in a few words", "say": "What the owner wants to say"}, "go"),
-    "read_file": (read_file, "Read one of the owner's documents or code files yourself, to summarise it, "
+    "read_file": (read_file, "Read one of the owner's own documents or code files yourself, to summarise it, "
                   "explain it, find mistakes in it or answer a question about it. For example, my marks code",
                   {"name": "Words from the file's name, or it if they mean the file you just read"}, "go"),
     "read_copied": (read_copied, "Read what the owner just copied. Only when they say copied or clipboard, "

@@ -20,6 +20,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 - **See:** look at what I'm holding up, or the window I'm using, only when I ask
 - **Think privately:** the AI model runs on my Mac, not in the cloud
 - **Remember:** keep facts and old chats on my Mac, and show them as a glowing 3D brain when I ask
+- **Look things up:** the news, Wikipedia and web pages, and say where the answer came from
 - **Control the Mac:** open apps, change the volume, play music and find files
 - **Help with the day:** reminders, calendar, weather and a morning brief
 - **Help with school and coding:** explain things, summarise files and work through errors
@@ -51,11 +52,12 @@ These are the rules I'm building it around:
 - It can write email drafts, but it can't send them.
 - Pressing Esc twice or moving the mouse stops Pilot.
 - Conversations and voice recordings stay on the Mac.
-- Weather, email and web search need the internet. The AI itself doesn't.
+- Weather, email, news and looking things up need the internet. The AI itself doesn't.
 
 ## Credits
 
 - Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron), including the idea for Pilot's cursor and status bar, and by DUM-E from Marvel's Iron Man films
+- Facts from [Wikipedia](https://www.wikipedia.org), and headlines from BBC News and Google News
 - Weather data by [Open-Meteo](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Voice made with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), from a computer-made [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice, using the [CosyVoice 2](https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B) speech tokenizer (both Apache 2.0)
 - Built with help from Claude

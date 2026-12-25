@@ -5,7 +5,8 @@ import subprocess
 from datetime import datetime
 
 # Our own file, actions.py, does the work, with the same safety rules as always
-from actions import NICKNAMES, applescript, control_music, find_app, open_app, set_volume
+from actions import NICKNAMES, applescript, control_music, find_app, open_app, run, set_volume
+from web import source_link
 
 POLITE = re.compile(r"^(?:(?:hey|ok|okay|please|now|and|dume|dummy|can you|could you|will you|just)[\s,]+)+|"
                     r"[\s,]+(?:please|now|right now|dume|dummy|for me|thanks|thank you)$")
@@ -92,6 +93,15 @@ def look_up(text):
 
     if fits(r"(what's|what is|how's|how is) (my |the )?battery( level| at| like| doing)?|how much battery.*|battery( level)?", text):
         return battery()
+
+    # Open the page behind what he just told you about
+    source = fits(r"(?:open|show me) (it|that|the (?:first|second|third|fourth|fifth|sixth) (?:one|story|article)|"
+                  r"the (?:source|link|page|story|article))", text)
+    if source:
+        link = source_link(source[1])
+        if link:
+            run("open", link)
+            return "[happy] Opening it."
 
     # Open an app, but only if the name is exactly right
     wanted = fits(r"(?:open|launch|start)(?: up)? (?:the )?(.+?)(?: app)?", text)
