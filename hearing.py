@@ -98,6 +98,11 @@ def start_listening_now():
     talking_together = True
 
 
+def is_resting():
+    # Is he doing nothing at all?
+    return waiting and not listening and not talking_together and not orb.piloting
+
+
 def talk_button():
     # The microphone button: start listening, stop listening, or stop him talking
     if listening:
@@ -127,7 +132,10 @@ def read_ears():
             set_hint(get_wake_words()[0])
         elif event == "wake":
             listening = True
-            persona.become(message["text"])  # "Hey Ultron" brings out Ultron
+            if orb.piloting:
+                persona.become(message["text"])
+            else:
+                persona.called(message["text"])  # "Hey Ultron" brings out Ultron
             show_mood("listening")
         elif event == "level":
             if listening:

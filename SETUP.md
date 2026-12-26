@@ -94,6 +94,7 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 - "Open the HUD" to fill the screen (press Esc to close it)
 - "Show me your face", then "Back to the orb"
 - "Hey Ultron" or "Switch to Ultron", then "Switch back to Dume"
+- "Stop switching randomly" if you only want them to swap when you ask
 - "Stop interrupting" if you don't want them butting in on each other
 - "Be quiet" to interrupt him, and "quit" to send him to sleep
 

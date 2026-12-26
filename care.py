@@ -59,6 +59,7 @@ def check(question, model):
     if feeling != "normal":
         upset_at = time.time()
         persona.become("dume")
+        persona.calm_until = upset_at + 600            # and nobody takes over by chance
     if feeling == "crisis":
         persona.ultron_away_until = time.time() + 600  # he can't come back for ten minutes
     return feeling

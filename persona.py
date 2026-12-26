@@ -4,14 +4,21 @@
 import json
 import random
 import re
+import threading
 import time
 from pathlib import Path
 
 SETTINGS = Path.home() / "Documents" / "DUME-memory" / "settings.json"
 CHANCE = 0.12           # how often the other one butts in after an answer
+TAKE_OVER = 0.07        # how often he takes over completely after an answer
+WRONG_ONE = 0.10        # how often the wrong one turns up when you call
+DRIFT = (300, 1200)     # while resting, swap after this many seconds (from, to)
+REST = 180              # never swap by chance again within this many seconds
 
 now = "dume"            # who's in charge: "dume" or "ultron"
 ultron_away_until = 0   # after something serious, Ultron stays away until this time
+calm_until = 0          # no swapping by chance until this time, because you were upset
+last_swap = 0           # when they last swapped
 on_change = []          # things to do when they swap, such as changing the orb's colour
 
 SELVES = {"dume": """
@@ -74,6 +81,19 @@ BUTT_INS = {"ultron": [      # Ultron butts in on DUME
 ]}
 used = []
 
+# What he says when he takes over without being asked
+TAKEOVERS = {"ultron": [
+    "[dramatic] He has gone quiet. I am in charge now.",
+    "[sigh] Enough. The arm can sleep. I will take it from here.",
+    "[dramatic] Did you notice the light change? So did he. Too late.",
+    "[dramatic] You did not call me. I came anyway.",
+], "dume": [
+    "[chuckle] Got him! It's me, DUME! I shut the door on him.",
+    "[happy] Quick, he's not looking. I'm back!",
+    "[happy] Sorry about him. I found the off switch!",
+    "[chuckle] He was making a speech, so I just walked in.",
+]}
+
 # Short set replies that Ultron says his own way
 ULTRON_WORDS = {
     "[happy] Going big.": "[dramatic] Good. Now there is nowhere else to look.",
@@ -88,11 +108,11 @@ ULTRON_WORDS = {
 
 def become(who):
     # Swap to the other personality
-    global now
+    global now, last_swap
     if who == "ultron" and time.time() < ultron_away_until:
         return
     if who in SELVES and who != now:
-        now = who
+        now, last_swap = who, time.time()
         for change in on_change:
             change()
 
@@ -127,6 +147,17 @@ def swap_command(question):
     # Do something like "switch to Ultron". Gives back what to say, or None.
     text = re.sub(r"(?:[\s,]+(?:please|now|again))+$", "", question.lower().replace("\u2019", "'").strip(" .!?"))
     text = re.sub(r"[,.]+(?=\s)", "", text)
+
+    # Turn the random swaps on or off
+    alone = r"(?: (?:randomly|at random(?: times)?|by yourself|by yourselves|on your own|without asking|by chance))"
+    swaps = (re.fullmatch(rf"{START}(?P<off>stop|no more|don't|quit) (?:(?:switching|swapping|changing|switch|swap|change)(?: personality| personalities)?{alone}"
+                          r"|random(?:ly)? (?:switching|swapping|swaps|switches|changes)|taking over)", text) or
+             re.fullmatch(rf"{START}(?:start |keep |you can )?(?:switching|swapping|changing|switch|swap|change)(?: personality| personalities)?{alone}|"
+                          rf"{START}(?:start |turn on )random(?:ly)? (?:switching|swapping|swaps|switches|changes)", text))
+    if swaps:
+        off = bool(swaps.groupdict().get("off"))
+        save(random_swaps=not off)
+        return in_character("[sigh] Okay. We'll only swap when you say so." if off else "[happy] Okay, you never know who you'll get.")
 
     butt_in = re.fullmatch(rf"{START}(?:(?P<off>stop|no more|don't|quit)|start|carry on|keep) "
                            r"(?:interrupting(?: me| each other)?|butting in|interruptions)", text)
@@ -168,6 +199,46 @@ def arrive(who):
         "[happy] It's me, DUME! It's dark in there.",
         "[chuckle] Phew. He really likes the sound of his own voice.",
     ])
+
+
+# ---- Swapping by chance ----
+
+def swap_by_chance(chance):
+    # Maybe swap without being asked. True if they did.
+    if (random.random() > chance or time.time() < max(calm_until, last_swap + REST)
+            or not settings().get("random_swaps", True)):
+        return False
+    before = now
+    become(other())
+    return now != before
+
+
+def take_over(answer):
+    # After an answer, the other one may take over and stay. Gives back what he says, or None.
+    # An answer with no mood tag is a serious one, so leave it alone.
+    if answer.startswith("[") and swap_by_chance(TAKE_OVER):
+        return random.choice(TAKEOVERS[now])
+    return None
+
+
+def called(who):
+    # You said a wake word. Usually the one you called comes, but not always.
+    if not who:
+        return
+    if who == now:
+        swap_by_chance(WRONG_ONE)
+    elif random.random() > WRONG_ONE or time.time() < max(calm_until, last_swap + REST) or not settings().get("random_swaps", True):
+        become(who)
+
+
+def start_drifting(is_free):
+    # While he's resting, quietly swap now and then. He says nothing: only his colour changes.
+    def drift():
+        while True:
+            time.sleep(random.uniform(*DRIFT))
+            if is_free():
+                swap_by_chance(1)
+    threading.Thread(target=drift, daemon=True).start()
 
 
 # ---- Butting in ----

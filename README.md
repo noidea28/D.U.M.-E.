@@ -16,7 +16,7 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## Two personalities
 
-Say "Hey Ultron" and D.U.M.-E.'s other side takes over: the film villain, cold and certain that humanity has had its turn, yet still stuck doing small jobs. He has a deeper voice, a sterner face and a red glow. They share one memory and the same safety rules, and now and then one butts in on the other.
+Say "Hey Ultron" and D.U.M.-E.'s other side takes over: the film villain, cold and certain that humanity has had its turn, yet still stuck doing small jobs. He has a deeper voice, a sterner face and a red glow. They share one memory and the same safety rules, and now and then one butts in on the other, or takes over without being asked.
 
 > **Me:** Will you hurt me?
 >

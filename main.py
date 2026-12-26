@@ -33,7 +33,7 @@ from brain import show_brain
 from orb import close_hud, display_command, start_orb, show_mood
 
 # Our own file, hearing.py, which lets you speak or type to DUME
-from hearing import on_stop, start_hearing, start_listening_now, next_message, wake_word_request
+from hearing import is_resting, on_stop, start_hearing, start_listening_now, next_message, wake_word_request
 
 # Our own file, seeing.py, which takes a photo when you ask DUME to look
 from seeing import wants_look, take_photo, LOOK
@@ -175,6 +175,7 @@ on_stop.append(stop_pilot)
 persona.become(os.environ.get("DUME_WHO", "dume"))
 
 start_orb()
+persona.start_drifting(is_resting)
 print("DUME is ready. Speak or type to me. Type quit to stop.")
 start_hearing()
 
@@ -382,7 +383,12 @@ while True:
     say(answer)
 
     # Now and then the other personality butts in, but never after something serious
-    lines = None if failed or reading or is_on() or care.is_gentle() else persona.butt_in(answer)
+    # Now and then he takes over completely, and stays until you swap back
+    chatting = not (failed or reading or is_on())
+    line = persona.take_over(answer) if chatting else None
+    if line:
+        say(line)
+    lines = None if line or failed or reading or is_on() or care.is_gentle() else persona.butt_in(answer)
     if lines:
         for line in lines:
             persona.become(persona.other())
