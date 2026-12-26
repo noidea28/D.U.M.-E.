@@ -69,6 +69,7 @@ class Ears:
         self.reply = False                            # True when you can answer straight away
         self.asked = False                            # True when DUME asked you something
         self.recording = None                         # None means waiting for a wake word
+        self.cancel = False                           # True when you press the button to stop listening
 
     def use_words(self, wake_words):
         # Start listening for these wake words
@@ -97,6 +98,9 @@ class Ears:
         if self.new_words:
             self.use_words(self.new_words)
             self.new_words = None
+        if self.cancel:
+            self.cancel, self.recording = False, None
+            send("nothing")
         loudness = float(np.sqrt(np.mean(block ** 2)))
 
         # DUME just finished talking, so listen for your answer without a wake word
@@ -155,6 +159,8 @@ def main():
         for line in sys.stdin:
             if line.startswith("{"):
                 ears.new_words = json.loads(line)["wake_words"]
+            elif line.strip() == "cancel":
+                ears.cancel = True
             else:
                 # "reply" means DUME is free, and you can answer without a wake word
                 # "asked" is the same, but with longer to think

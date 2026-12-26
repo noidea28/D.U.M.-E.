@@ -91,6 +91,8 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 - "Pilot, open Calculator and add 12 and 30"
 - "Pilot mode on", then one job after another, then "Pilot mode off"
 - "Pilot, find a video about black holes on YouTube and play it" (uses Safari)
+- "Open the HUD" to fill the screen (press Esc to close it)
+- "Show me your face", then "Back to the orb"
 - "Be quiet" to interrupt him, and "quit" to send him to sleep
 
 ## If something goes wrong
@@ -101,6 +103,7 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 | He can't hear you | Check **System Settings → Privacy & Security → Microphone**, then restart him |
 | He misses "Hey Dume" | Say it a little slower and closer, or add your own wake word |
 | He's slow | Close other big apps and plug your Mac in |
+| Your battery drains quickly | Close the full-screen display when you're not using it |
 | `open` gives error -600 | He's already running. Look for the ring in your menu bar |
 | He stopped working after you moved the folder | Run `make_app.py` again |
 | Something else | Look in `Documents/DUME-memory/problems.txt` |

@@ -8,7 +8,8 @@ import sys
 import threading
 from pathlib import Path
 
-from orb import set_hint, show_mood
+import orb
+from orb import set_hint, show_mood, show_words
 from voice import stop_talking
 from wakewords import MY_WORDS, get_wake_words
 
@@ -23,6 +24,7 @@ END_WORDS = ["thank you", "thanks", "that's all", "never mind", "goodbye", "bye"
 EARS = Path(__file__).parent / "ears.py"
 ears = None
 talking_together = False  # True during a conversation
+waiting = False           # True while he's free for your next message
 listening = False         # True from the wake word until you've finished talking
 on_stop = []              # other things to stop when you say "stop Dume"
 inbox = queue.Queue()
@@ -79,6 +81,11 @@ def start_hearing():
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     tell_ears(json.dumps({"wake_words": get_wake_words(), "stop_words": STOP_WORDS}))
     threading.Thread(target=read_ears, daemon=True).start()
+
+    # Words typed in the full-screen display count as typing too
+    orb.on_typed = lambda text: inbox.put(("typed", text))
+    orb.on_talk = talk_button
+
     # The DUME app has nowhere to type, so there it's voice only
     if not os.environ.get("DUME_APP"):
         threading.Thread(target=read_typing, daemon=True).start()
@@ -88,6 +95,16 @@ def start_listening_now():
     # Listen for the first question without needing a wake word
     global talking_together
     talking_together = True
+
+
+def talk_button():
+    # The microphone button: start listening, stop listening, or stop him talking
+    if listening:
+        tell_ears("cancel")
+    elif waiting:
+        tell_ears("reply")
+    else:
+        stop_talking()
 
 
 def tell_ears(message):
@@ -155,19 +172,23 @@ def next_message(answering=0, patient=False):
     # Wait until you say or type something. When DUME has asked you a question
     # he only waits that many seconds (answering), and "stop" counts as an answer.
     # patient means he listens for longer before you need the wake word again.
-    global talking_together, listening
+    global talking_together, listening, waiting
     while True:
         print("You: ", end="", flush=True)
         tell_ears("asked" if (answering or patient) and talking_together else "reply" if talking_together else "free")
+        waiting = True
         try:
             kind, text = inbox.get(timeout=answering or None)
         except queue.Empty:
             print("(no answer)")
             return ""
+        finally:
+            waiting = False
         tell_ears("busy")
         listening = False
         show_mood("idle")
         talking_together = kind == "spoken"
+        show_words("you", text)
         if kind == "typed":
             return text
         print(text)

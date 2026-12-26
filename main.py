@@ -11,6 +11,7 @@ import ollama
 
 # Used to find and remove mood tags like [happy]
 import re
+import time
 from datetime import datetime
 
 # Our own file, voice.py, which makes DUME talk
@@ -23,7 +24,7 @@ from memory import load_memory, add_chat, update_summary, forget, build_messages
 from brain import show_brain
 
 # Our own file, orb.py, which shows DUME's orb on the desktop
-from orb import start_orb, show_mood
+from orb import close_hud, display_command, start_orb, show_mood
 
 # Our own file, hearing.py, which lets you speak or type to DUME
 from hearing import on_stop, start_hearing, start_listening_now, next_message, wake_word_request
@@ -80,6 +81,7 @@ Rules:
   If something isn't there, say you don't remember it.
 - The owner may be speaking out loud, so ignore small mishearings.
 - You can chat, and look through the camera when your owner asks you to look at something.
+- You can show a hologram face, or fill the screen, when your owner asks for your face or the full screen.
 - You can look things up in the news and on Wikipedia, and read web pages.
   Your own knowledge is old. For anything recent, only trust what you just looked up.
 - You can look at the window on your owner's screen when they ask about their screen.
@@ -193,10 +195,18 @@ while True:
         speak(answer)
         continue
 
+    # Change how he looks, or open the full-screen display
+    answer = None if is_on() and wants_youtube(question) else display_command(question)
+    if answer:
+        say(answer)
+        continue
+
     # Do everyday things like "volume 30" straight away
     # (in Pilot mode, "pause" may mean the YouTube video, so that goes to Pilot)
     answer = None if is_on() and wants_youtube(question) else instant(question)
     if answer is not None:
+        if answer.startswith("[happy] Opening"):
+            close_hud()  # so you can see what he opened
         if answer:
             print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
             speak(answer, keep=True)
@@ -223,6 +233,7 @@ while True:
     if re.match(r"(please |can i |let me |can you )*(show|see|open)\b.*\bbrain\b", question.lower()):
         print("DUME: Let me open up my head...")
         show_mood("thinking")
+        close_hud()
         count, finished = show_brain(memory, MODEL)
         answer = f"Here is my brain. I know {count} things."
         if not finished:
@@ -242,6 +253,9 @@ while True:
 
     # If you asked about your screen, look at the front window
     if screen.wants_screen(question):
+        # Close the full-screen display first, or he'd only see himself
+        close_hud()
+        time.sleep(0.6)
         show_mood("thinking")
         picture, words, problem = screen.look_at_screen()
         if problem:
@@ -276,6 +290,10 @@ while True:
             # Pilot can't do this one, but one of his normal skills might
             question, job = job, None
         if job is not None:
+            # Pilot needs to see the screen, and so do you
+            if job.lower() not in ("", "on", "off"):
+                close_hud()
+
             # Pilot answers straight away when a job is done
             result, answer = start_job(job, MODEL, ask_owner)
             if answer:
@@ -293,6 +311,10 @@ while True:
         # Don't let him answer from old knowledge when you've asked about now
         if not results and needs_web(question):
             results = [look_up(question)]
+
+        # Get out of the way if he opened something
+        if any(result.startswith("WORKED: opened") for result in results):
+            close_hud()
 
         # If you said no, just say so (no jokes about what might have happened)
         if results and all(result.startswith("NOT DONE") for result in results):

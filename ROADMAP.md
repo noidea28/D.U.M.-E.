@@ -78,3 +78,5 @@ Each stage should work on its own before I start the next one.
 - [ ] Voice ID, so it only answers me (later)
 - [x] Look things up in the news and on Wikipedia, and read web pages
 - [x] Pilot on YouTube, with a fixed list of safe moves
+- [x] A hologram face that blinks and talks
+- [x] A full-screen display with my chat, my Mac's numbers and a microphone button

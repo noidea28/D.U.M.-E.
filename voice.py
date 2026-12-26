@@ -20,7 +20,7 @@ import numpy as np
 from mlx_audio.tts.utils import load_model
 
 # Our own file, orb.py, which moves the orb
-from orb import show_mood
+from orb import show_mood, show_words
 
 # Where the sounds of common replies are kept
 SAVED = Path.home() / "Library" / "Application Support" / "DUME" / "sounds"
@@ -86,6 +86,7 @@ def saved_sound(text):
 def speak(text, keep=False):
     # keep means save the sound, so next time he can say it straight away
     global player
+    show_words("dume", text)
     if keep and not re.search(r"\d", text) and len(split_text(text)) == 1:
         file = saved_sound(text)
         if not file.exists():

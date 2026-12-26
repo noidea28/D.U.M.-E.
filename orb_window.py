@@ -9,11 +9,15 @@ import sys
 import threading
 import time
 
+import numpy as np
 from PySide6.QtCore import QLineF, QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QApplication, QWidget
 
-SIZE = 380           # width and height of the window
+# Our own file, face.py, which draws his face
+from face import Face
+
+SIZE = int(os.environ.get("DUME_ORB_SIZE", 380))   # width and height of the window
 FRAMES = 30          # pictures drawn each second
 ERROR_SECONDS = 3    # how long the error mood lasts
 LOUDNESS_RATE = 30   # loudness numbers for each second of speech
@@ -33,8 +37,14 @@ MOODS = {
 WORDS = {"listening": "Listening", "thinking": "Thinking", "pilot": "Working", "error": "Something went wrong"}
 
 
+# The hologram's colour. Pilot mode's blue is made by swapping the red and blue.
+RED = os.environ.get("DUME_COLOUR") == "red"
+
+
 def gold(strength, heat):
-    # heat goes from 0 (deep orange) to 1 (almost white)
+    # heat goes from 0 (deep orange, or deep red) to 1 (almost white)
+    if RED:
+        return QColor(255, int(22 + 130 * heat ** 1.5), int(30 + 105 * heat ** 1.6), int(255 * min(1, strength)))
     return QColor(255, int(98 + 118 * heat), int(8 + 120 * heat ** 2), int(255 * min(1, strength)))
 
 
@@ -215,18 +225,22 @@ class Messages(QObject):
 
 
 class Orb(QWidget):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.floating = parent is None  # False inside the full-screen display
+        self.look = "orb"               # or "face"
+        self.face = Face()
         # No frame, always on top, see-through, and never takes over the keyboard
-        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint |
-                            Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.resize(SIZE, SIZE)
+        if self.floating:
+            self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint |
+                                Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint)
+            self.setAttribute(Qt.WA_TranslucentBackground)
+            self.setAttribute(Qt.WA_ShowWithoutActivating)
 
-        # Start in the bottom-right corner
-        screen = QApplication.primaryScreen().availableGeometry()
-        self.move(screen.right() - SIZE - 20, screen.bottom() - SIZE - 20)
+            # Start in the bottom-right corner
+            screen = QApplication.primaryScreen().availableGeometry()
+            self.move(screen.right() - SIZE - 20, screen.bottom() - SIZE - 20)
 
         # Each part of the orb: its picture, spin speed, how far it tips,
         # and how much it grows when George speaks
@@ -254,7 +268,8 @@ class Orb(QWidget):
         self.away = 0
         self.follower = QTimer(self)
         self.follower.timeout.connect(self.follow)
-        self.follower.start(500)
+        if self.floating:
+            self.follower.start(500)
 
         self.last = time.monotonic()
         self.timer = QTimer(self)
@@ -262,6 +277,11 @@ class Orb(QWidget):
         self.timer.start(1000 // FRAMES)
 
     def set_mood(self, message):
+        # The full-screen display takes over while it's open
+        if "hidden" in message and self.floating:
+            self.setVisible(not message["hidden"])
+        self.look = message.get("look", self.look)
+
         # Change mood, and keep the loudness of the voice if there is one
         if message.get("mood") in MOODS and not (message["mood"] == self.mood == "listening"):
             self.mood = message["mood"]
@@ -316,6 +336,8 @@ class Orb(QWidget):
     def paintEvent(self, event):
         now = time.monotonic()
         light = self.now["light"] + self.level * 0.35
+        if not self.floating:
+            light = max(light, 0.85)  # the full-screen one always shines
         side = SIZE * SHARP
 
         # Put the parts together on a hidden canvas first
@@ -323,7 +345,9 @@ class Orb(QWidget):
         paint = QPainter(self.canvas)
         paint.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
         paint.setCompositionMode(QPainter.CompositionMode_Plus)
-        for number, (picture, speed, tip, grow) in enumerate(self.layers):
+        if self.look == "face":
+            self.draw_face(paint, now, light)
+        for number, (picture, speed, tip, grow) in enumerate([] if self.look == "face" else self.layers):
             paint.save()
             paint.translate(side / 2, side / 2)
             size = self.now["size"] * (1 + self.level * grow)
@@ -342,7 +366,7 @@ class Orb(QWidget):
             paint.restore()
 
         # Bars around the ring that jump with George's voice
-        if self.level > 0.02:
+        if self.level > 0.02 and self.look == "orb":
             paint.translate(side / 2, side / 2)
             paint.scale(SHARP * self.now["size"], SHARP * self.now["size"])
             lines = []
@@ -366,6 +390,10 @@ class Orb(QWidget):
         if self.blue:
             paint.end()
             self.canvas = self.canvas.rgbSwapped()
+            if RED:
+                # Red would turn purple, so add some green to make a clean blue
+                dots = np.frombuffer(self.canvas.bits(), np.uint8).reshape(side, -1, 4)
+                np.maximum(dots[..., 1], (dots[..., 0] * 0.62).astype(np.uint8), out=dots[..., 1])
             paint = QPainter(self.canvas)
 
         # Turn it red when something goes wrong
@@ -389,8 +417,25 @@ class Orb(QWidget):
         colour = QColor(110, 190, 255) if self.blue else QColor(255, 190, 95)
         if self.mood == "listening":
             self.draw_pulses(paint, now, colour)
-        self.draw_words(paint, colour)
+        if self.floating:
+            self.draw_words(paint, colour)
         paint.end()
+
+    def draw_face(self, paint, now, light):
+        # The outer ring turns behind him, so he still looks like DUME
+        side = SIZE * SHARP
+        paint.save()
+        paint.translate(side / 2, side / 2)
+        paint.rotate(math.degrees(self.angle * 0.5))
+        paint.setOpacity(0.34 * light)
+        paint.drawImage(QPointF(-side / 2, -side / 2), self.layers[1][0])
+        paint.restore()
+        paint.setOpacity(1)
+        paint.scale(SHARP, SHARP)
+        mouth = self.level if self.mood in ("speaking", "pilot") else 0
+        self.face.draw(paint, QPointF(SIZE / 2, SIZE * 0.45), SIZE * 0.335 * (0.86 + 0.14 * self.now["size"]),
+                       now, min(1.0, 0.25 + light * 0.8), min(1.0, mouth * 1.15), gold)
+        paint.resetTransform()
 
     def draw_pulses(self, paint, now, colour):
         # Rings that close in on him, as if he's drawing your voice in
@@ -431,7 +476,8 @@ class Orb(QWidget):
 
     def mousePressEvent(self, event):
         # Drag the orb anywhere on the screen
-        self.windowHandle().startSystemMove()
+        if self.floating:
+            self.windowHandle().startSystemMove()
 
 
 def mac_tools():
