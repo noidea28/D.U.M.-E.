@@ -154,7 +154,8 @@ ACTIONS = {
     "search_web": (search_web, "Open a web search on the screen, only when the owner says Google",
                    {"query": "What to search for"}, "go"),
     "get_news": (get_news, "Get news headlines", {"topic": "top for the main news, or a subject such as football"}, "go"),
-    "look_up": (look_up, "Look up a fact on Wikipedia and in the news. Use this for anything recent, sport results, "
+    "look_up": (look_up, "Look up a fact on Wikipedia and in the news. Don't use it for things taught at school that never change, "
+                "such as science, sums, capital cities or how something works. Use this for anything recent, sport results, "
                 "prices, records, people in the news, or facts that may have changed",
                 {"query": "Two to six search words, such as: Wimbledon 2026 winner"}, "go"),
     "read_page": (read_page, "Read a web page by its address, or one of the news stories just mentioned",

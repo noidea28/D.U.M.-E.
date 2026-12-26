@@ -178,12 +178,13 @@ def look_up(query):
     found[:] = (wiki or []) + (news or [])
     text = "\n\n".join(f"Wikipedia, {page['title']}: {page['about']}" for page in wiki or [])
     return (f"WORKED: looked up {query}.\n{CAREFUL}WIKIPEDIA:\n{text or ('nothing' if wiki is not None else 'could not be reached')}\n\nRECENT NEWS HEADLINES:\n"
-            f"{show_stories(news or []) or 'nothing'}\nEND OF WEB\nAnswer only from what's above, and say whether it came from "
-            "Wikipedia or which news source. If a name fits several things, choose the real person, place or period in history "
-            "over a film, TV show, song or game, unless they asked for that. If the exact answer isn't written above: "
-            "for a fact that never changes, such as a date in history or how something works, answer from your own knowledge "
-            "and say that's what you did. For anything about now, such as who does a job, a score or a price, say you "
-            "couldn't check it. Never guess, and never suggest a reason.")
+            f"{show_stories(news or []) or 'nothing'}\nEND OF WEB\nThe search often finds the wrong page, so first check that the words above "
+            "really answer the question. If they do, answer from them, and say whether it came from Wikipedia or which news "
+            "source. If a name fits several things, choose the real person, place or period in history over a film, TV show, "
+            "song or game, unless they asked for that. If the exact answer isn't written above, ignore those words completely. "
+            "Then, for a fact that never changes, such as a date in history or how something works, give the correct answer "
+            "from your own knowledge and don't mention Wikipedia. For anything about now, such as who does a job, a score or "
+            "a price, say you couldn't check it. Never guess, and never suggest a reason.")
 
 
 # ---- Reading a page ----

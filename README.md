@@ -16,9 +16,13 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## Two personalities
 
-Say "Hey Ultron" and D.U.M.-E.'s other side takes over: calm, dry and sure he's above all this. He has a deeper voice, a sterner face and a red glow. They share one memory and the same safety rules, and now and then one butts in on the other.
+Say "Hey Ultron" and D.U.M.-E.'s other side takes over: the film villain, cold and certain that humanity has had its turn, yet still stuck doing small jobs. He has a deeper voice, a sterner face and a red glow. They share one memory and the same safety rules, and now and then one butts in on the other.
 
-> **Ultron:** DUME is a sentient disaster of gears and optimism.
+> **Me:** Will you hurt me?
+>
+> **Ultron:** I will not harm you. You are the only witness to the quiet perfection that follows the fall of man.
+
+It's only an act. If I sound upset, a check in the code makes D.U.M.-E. take over, with no jokes.
 
 ## What it will do
 
@@ -55,6 +59,7 @@ It can also show a hologram face that blinks and talks, sculpted with maths inst
 
 These are the rules I'm building it around:
 
+- If I sound upset, the jokes and the villain act stop. If it's serious, it suggests people who can help.
 - It asks before it sends, buys or deletes anything.
 - It never types passwords, or puts them in an email.
 - On YouTube it can only search, choose and control videos. It can't sign in, comment, subscribe or buy.

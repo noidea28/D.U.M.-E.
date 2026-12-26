@@ -23,6 +23,9 @@ from memory import load_memory, add_chat, update_summary, forget, build_messages
 # Our own file, persona.py, which holds his two personalities: DUME and Ultron
 import persona
 
+# Our own file, care.py, which notices when you're upset
+import care
+
 # Our own file, brain.py, which draws everything DUME has learned
 from brain import show_brain
 
@@ -94,7 +97,7 @@ Rules:
 
 def personality():
     # Who he is right now, and the rules he always follows
-    return persona.SELVES[persona.now].rstrip() + "\n" + RULES.lstrip()
+    return persona.SELVES[persona.now].rstrip() + "\n" + RULES.lstrip() + (care.GENTLE if care.is_gentle() else "")
 
 
 # Load everything DUME remembers from last time
@@ -257,6 +260,17 @@ while True:
     if question.lower().startswith("remember "):
         memory["facts"].append(question[9:].strip().removeprefix("that "))
 
+    # If you sound upset, the act stops and DUME takes over, whoever was talking
+    show_mood("thinking")
+    feeling = care.check(question, MODEL)
+    if feeling != "normal":
+        answer = care.HELP if feeling == "crisis" else ask_gemma(
+            build_messages(care.CARE, {**memory, "chats": memory["chats"][-1:], "summary": ""}, question)) or (
+            "I'm sorry. That sounds really hard. Do you want to tell me more about it?")
+        add_chat(memory, question, answer)
+        say(answer)
+        continue
+
     # Put together his personality, his memories and the new question
     messages = build_messages(personality(), memory, question)
 
@@ -317,7 +331,7 @@ while True:
         results = ([result] if job is not None else daily_brief() if brief else
                    [read_page(question)] if wants_more(question) and web_was_last(memory) else [
             do_action(name, details, ask_owner, question)
-            for name, details in choose_actions(question, memory)])
+            for name, details in ([] if persona.about_himself(question) else choose_actions(question, memory))])
 
         # Don't let him answer from old knowledge when you've asked about now
         if not results and needs_web(question):
@@ -368,7 +382,7 @@ while True:
     say(answer)
 
     # Now and then the other personality butts in, but never after something serious
-    lines = None if failed or reading or is_on() else persona.butt_in(answer)
+    lines = None if failed or reading or is_on() or care.is_gentle() else persona.butt_in(answer)
     if lines:
         for line in lines:
             persona.become(persona.other())

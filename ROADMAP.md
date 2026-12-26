@@ -81,3 +81,4 @@ Each stage should work on its own before I start the next one.
 - [x] A hologram face that blinks and talks
 - [x] A full-screen display with my chat, my Mac's numbers and a microphone button
 - [x] A second personality, Ultron, with his own voice, look and wake word
+- [x] Notice when I'm upset, and stop the jokes
