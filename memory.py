@@ -4,6 +4,9 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
+# Our own file, persona.py, knows whether he's DUME or Ultron
+import persona
+
 # Kept outside the project folder, so it never goes on GitHub
 MEMORY_FILE = Path.home() / "Documents" / "DUME-memory" / "memory.json"
 BRAIN_PAGE = MEMORY_FILE.parent / "brain.html"
@@ -37,6 +40,8 @@ def add_chat(memory, question, answer, outside=False):
     # Save one question and answer, with today's date. "outside" means the answer
     # came from a file or email, so it could contain somebody else's words.
     chat = {"date": str(date.today()), "you": question, "dume": answer}
+    if persona.now != "dume":
+        chat["who"] = persona.now
     if outside:
         chat["outside"] = outside
     memory["chats"].append(chat)
@@ -46,7 +51,7 @@ def add_chat(memory, question, answer, outside=False):
 def chat_to_text(chat):
     # Write one chat as plain text, without the mood tag
     dume = re.sub(r"\[.*?\]\s*", "", chat["dume"])
-    return f"({chat.get('date', 'no date')}) Owner: {chat['you']} | DUME: {dume}"
+    return f"({chat.get('date', 'no date')}) Owner: {chat['you']} | {chat.get('who', 'dume').upper()}: {dume}"
 
 
 def update_summary(memory, ask):

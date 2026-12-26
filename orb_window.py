@@ -37,8 +37,23 @@ MOODS = {
 WORDS = {"listening": "Listening", "thinking": "Thinking", "pilot": "Working", "error": "Something went wrong"}
 
 
-# The hologram's colour. Pilot mode's blue is made by swapping the red and blue.
-RED = os.environ.get("DUME_COLOUR") == "red"
+# DUME is gold and Ultron is red. Pilot mode's blue is made by swapping the red and blue.
+RED = False
+
+
+def set_red(on):
+    global RED
+    RED = on
+
+
+def redden(picture):
+    # Make a red copy of a gold picture, using the same colours as gold() below
+    picture = picture.copy()
+    dots = np.frombuffer(picture.bits(), np.uint8).reshape(picture.height(), -1, 4)
+    blue, green, strength = (dots[..., i].astype(np.float32) for i in (0, 1, 3))
+    dots[..., 0] = np.clip(0.875 * blue + 0.09 * strength, 0, strength)
+    dots[..., 1] = np.clip(1.10 * green - 0.337 * strength, 0, strength)
+    return picture
 
 
 def gold(strength, heat):
@@ -252,6 +267,7 @@ class Orb(QWidget):
             (make_layer(draw_sweep), -0.7, 0.30, 0.05),
             (make_layer(draw_eye), 2.2, 0.10, 0.45),
         ]
+        self.red_layers = [(redden(picture), *rest) for picture, *rest in self.layers]
         self.canvas = QImage(SIZE * SHARP, SIZE * SHARP, QImage.Format_ARGB32_Premultiplied)
 
         self.blue = False         # True while Pilot mode is on
@@ -281,6 +297,9 @@ class Orb(QWidget):
         if "hidden" in message and self.floating:
             self.setVisible(not message["hidden"])
         self.look = message.get("look", self.look)
+        if "who" in message:
+            set_red(message["who"] == "ultron")
+            self.face.stern = RED
 
         # Change mood, and keep the loudness of the voice if there is one
         if message.get("mood") in MOODS and not (message["mood"] == self.mood == "listening"):
@@ -347,7 +366,7 @@ class Orb(QWidget):
         paint.setCompositionMode(QPainter.CompositionMode_Plus)
         if self.look == "face":
             self.draw_face(paint, now, light)
-        for number, (picture, speed, tip, grow) in enumerate([] if self.look == "face" else self.layers):
+        for number, (picture, speed, tip, grow) in enumerate([] if self.look == "face" else self.red_layers if RED else self.layers):
             paint.save()
             paint.translate(side / 2, side / 2)
             size = self.now["size"] * (1 + self.level * grow)
@@ -414,7 +433,7 @@ class Orb(QWidget):
         paint.drawImage(QRectF(0, 0, SIZE, SIZE), self.canvas)
         paint.setOpacity(1)
         paint.resetTransform()
-        colour = QColor(110, 190, 255) if self.blue else QColor(255, 190, 95)
+        colour = QColor(110, 190, 255) if self.blue else QColor(255, 88, 76) if RED else QColor(255, 190, 95)
         if self.mood == "listening":
             self.draw_pulses(paint, now, colour)
         if self.floating:
@@ -428,7 +447,7 @@ class Orb(QWidget):
         paint.translate(side / 2, side / 2)
         paint.rotate(math.degrees(self.angle * 0.5))
         paint.setOpacity(0.34 * light)
-        paint.drawImage(QPointF(-side / 2, -side / 2), self.layers[1][0])
+        paint.drawImage(QPointF(-side / 2, -side / 2), (self.red_layers if RED else self.layers)[1][0])
         paint.restore()
         paint.setOpacity(1)
         paint.scale(SHARP, SHARP)

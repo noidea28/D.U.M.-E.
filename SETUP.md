@@ -93,6 +93,8 @@ Your Mac asks for each of these the first time it's needed. You can say no to an
 - "Pilot, find a video about black holes on YouTube and play it" (uses Safari)
 - "Open the HUD" to fill the screen (press Esc to close it)
 - "Show me your face", then "Back to the orb"
+- "Hey Ultron" or "Switch to Ultron", then "Switch back to Dume"
+- "Stop interrupting" if you don't want them butting in on each other
 - "Be quiet" to interrupt him, and "quit" to send him to sleep
 
 ## If something goes wrong

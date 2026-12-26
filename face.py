@@ -28,6 +28,7 @@ def line_of(xs, ys):
 
 class Face:
     def __init__(self):
+        self.stern = False       # True for Ultron, who doesn't smile
         # Start with a head shape. y goes from -1 (top) to 1 (chin).
         y, along = np.meshgrid(np.linspace(-0.985, 0.985, ROWS), np.linspace(-1, 1, POINTS), indexing="ij")
         along = np.sin(along * math.pi / 2 * 0.985)  # more points near the edges
@@ -229,10 +230,11 @@ class Face:
 
             # An almond shape with sharp corners, and the outer corner a little higher
             part = np.linspace(-1, 1, 21)
-            lift = -side * part * 0.016 * scale
+            lift = -side * part * (0.034 if self.stern else 0.016) * scale
             curve = np.clip(1 - np.abs(part) ** 2.1, 0, 1)
             xs = np.concatenate([x + part * wide, x + part[::-1] * wide])
-            ys = np.concatenate([y + lift - tall * curve, y + lift[::-1] + 0.62 * tall * curve[::-1]])
+            top = tall * (0.55 if self.stern else 1)       # narrow eyes
+            ys = np.concatenate([y + lift - top * curve, y + lift[::-1] + 0.62 * tall * curve[::-1]])
             paint.setBrush(gold(0.30 * light, 0.35))
             paint.setPen(QPen(gold(0.95 * light, 0.85), 1.6))
             paint.drawPolygon(line_of(xs, ys))
@@ -253,7 +255,7 @@ class Face:
         wide = 0.200 * scale * (1 - 0.16 * mouth)
         part = np.linspace(-1, 1, 25)
         curve = np.clip(1 - np.abs(part) ** 3.4, 0, 1) ** 0.75
-        rise = -0.014 * scale * np.abs(part) ** 2         # the corners turn up: he's friendly
+        rise = (0.012 if self.stern else -0.014) * scale * np.abs(part) ** 2         # DUME smiles, and Ultron doesn't
         gap = max(under - top, 0) * 0.85 * min(1, mouth * 4)
         xs = np.concatenate([x + part * wide, x + part[::-1] * wide])
         ys = np.concatenate([top + rise, top + rise[::-1] + gap * curve[::-1]])

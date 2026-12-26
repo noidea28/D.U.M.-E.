@@ -17,6 +17,9 @@ os.environ["TQDM_DISABLE"] = "1"
 logging.disable(logging.WARNING)
 
 import numpy as np
+
+# Our own file, persona.py, knows whether he's DUME or Ultron
+import persona
 from mlx_audio.tts.utils import load_model
 
 # Our own file, orb.py, which moves the orb
@@ -74,19 +77,36 @@ def make_sound(text):
     # Turn some words into sound (the "with" line hides extra messages)
     with contextlib.redirect_stdout(io.StringIO()):
         parts = list(model.generate(text=text, split_pattern=None))
-    return np.concatenate([np.array(part.audio).reshape(-1) for part in parts]), parts[0].sample_rate
+    sound, rate = np.concatenate([np.array(part.audio).reshape(-1) for part in parts]), parts[0].sample_rate
+    return (make_ultron(sound, rate) if persona.now == "ultron" else sound), rate
+
+
+def make_ultron(sound, rate):
+    # Ultron's voice is George's, made deeper and slower, with a metal ring to it
+    deep = np.interp(np.arange(0, len(sound) - 1, 0.79), np.arange(len(sound)), sound)
+    room = np.concatenate([deep, np.zeros(int(0.12 * rate))])
+    result = room.copy()
+
+    # Very short echoes make it sound as if it comes from inside a metal shell
+    for delay, strength in ((0.006, 0.34), (0.011, -0.26), (0.019, 0.20), (0.031, 0.13), (0.052, 0.08)):
+        step = int(delay * rate)
+        result[step:] += strength * room[:-step]
+    # Make him as loud as George, without going over the top
+    loud = np.sqrt(np.mean(sound ** 2)) / max(1e-6, np.sqrt(np.mean(result ** 2)))
+    return (result * min(loud, 0.95 / max(1e-6, np.abs(result).max()))).astype(np.float32)
 
 
 def saved_sound(text):
     # Where the sound for a short, common reply is kept, such as "Paused."
     name = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60]
-    return SAVED / (name + ".wav")
+    return SAVED / (("ultron-" if persona.now == "ultron" else "") + name + ".wav")
 
 
 def speak(text, keep=False):
     # keep means save the sound, so next time he can say it straight away
     global player
-    show_words("dume", text)
+    text = persona.in_character(text)
+    show_words(persona.now, text)
     if keep and not re.search(r"\d", text) and len(split_text(text)) == 1:
         file = saved_sound(text)
         if not file.exists():

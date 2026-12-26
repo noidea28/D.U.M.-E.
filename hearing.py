@@ -9,12 +9,13 @@ import threading
 from pathlib import Path
 
 import orb
+import persona
 from orb import set_hint, show_mood, show_words
 from voice import stop_talking
 from wakewords import MY_WORDS, get_wake_words
 
 # Say any of these to make him stop talking
-STOP_WORDS = ["be quiet", "stop talking", "shut up dume", "stop dume", "dume stop"]
+STOP_WORDS = ["be quiet", "stop talking", "shut up dume", "stop dume", "dume stop", "stop ultron", "ultron stop"]
 
 # After DUME answers, you can keep talking without a wake word.
 # Say one of these to end the conversation, or just say nothing for 8 seconds.
@@ -126,6 +127,7 @@ def read_ears():
             set_hint(get_wake_words()[0])
         elif event == "wake":
             listening = True
+            persona.become(message["text"])  # "Hey Ultron" brings out Ultron
             show_mood("listening")
         elif event == "level":
             if listening:
@@ -164,7 +166,7 @@ def say_on_screen(text):
 def is_goodbye(text):
     # Do you want to end the conversation? Whisper also writes "you" for some noises.
     text = text.lower().replace("\u2019", "'").strip(" .!,?")
-    text = re.sub(r"[ ,]+(dume|dummy|doom|doomy)$", "", text)
+    text = re.sub(r"[ ,]+(dume|dummy|doom|doomy|ultron)$", "", text)
     return text in END_WORDS or text in ("", "you")
 
 
@@ -195,4 +197,4 @@ def next_message(answering=0, patient=False):
         if answering or not is_goodbye(text):
             return text
         talking_together = False
-        print(f"DUME: Okay. Say {get_wake_words()[0]} when you need me.")
+        print(f"{persona.name()}: Okay. Say {get_wake_words()[0]} when you need me.")

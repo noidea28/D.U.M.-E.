@@ -13,8 +13,7 @@ import threading
 import time
 from datetime import datetime
 
-os.environ["DUME_ORB_SIZE"] = "560"          # these must come before orb_window is loaded
-os.environ.setdefault("DUME_COLOUR", "red")
+os.environ["DUME_ORB_SIZE"] = "560"          # this must come before orb_window is loaded
 
 import numpy as np
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
@@ -24,11 +23,13 @@ from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 
 # Our own files: face.py draws his face, and orb_window.py draws the hologram
 from face import line_of
-from orb_window import RED, SIZE, Messages, Orb, gold, mac_tools
+import orb_window
+from orb_window import SIZE, Messages, Orb, gold, mac_tools
 
-NORMAL = QColor(255, 52, 48) if RED else QColor(255, 176, 74)
+RED = QColor(255, 52, 48)       # Ultron
+GOLD = QColor(255, 168, 62)     # DUME
 BLUE = QColor(84, 164, 255)
-SPARK = QColor(255, 196, 70) if RED else QColor(255, 236, 190)     # the glowing threads
+SPARK = QColor(255, 196, 70)    # the glowing threads
 PAPER = QColor(255, 240, 236)
 STATES = {"idle": "STANDBY", "listening": "LISTENING", "thinking": "THINKING", "speaking": "SPEAKING",
           "pilot": "WORKING", "error": "TRY AGAIN"}
@@ -213,7 +214,7 @@ class Hud(QWidget):
 
     @property
     def colour(self):
-        return BLUE if self.orb.blue else NORMAL
+        return BLUE if self.orb.blue else RED if orb_window.RED else GOLD
 
     def colour_box(self):
         c = self.colour
@@ -226,13 +227,13 @@ class Hud(QWidget):
         if message.get("said"):
             who, text = message["said"]
             self.chat = (self.chat + [(who, text)])[-30:]
-        before = self.orb.blue
+        before = self.colour
         self.orb.set_mood(message)
         self.orb.setVisible(self.orb.look == "orb")
         self.hint = message.get("hint", self.hint)
         self.speed = message.get("speed", self.speed)
         self.since = message.get("since", self.since)
-        if self.orb.blue != before:
+        if self.colour != before:
             self.colour_box()
 
     def hear_facts(self, facts):
@@ -340,7 +341,7 @@ class Hud(QWidget):
             self.threads = grow_threads(wide, tall)
         paint.setCompositionMode(QPainter.CompositionMode_Plus)
 
-        spark = QColor(190, 225, 255) if self.orb.blue else SPARK
+        spark = QColor(190, 225, 255) if self.orb.blue else SPARK if orb_window.RED else QColor(255, 236, 190)
         for number, thread in enumerate(self.threads):
             shape = QPolygonF(thread)
             for thick, strength in ((7, 0.07), (1.3, 0.62)):
@@ -379,7 +380,8 @@ class Hud(QWidget):
         talking = self.orb.mood in ("speaking", "pilot")
         self.orb.face.draw(paint, middle, scale, now, min(1.0, 0.45 + 0.6 * self.orb.now["light"]),
                            min(1.0, self.orb.level * 1.05) if talking else 0, ink,
-                           QColor(6, 14, 32, 232) if self.orb.blue else QColor(34, 4, 9, 232), spark)
+                           QColor(6, 14, 32, 232) if self.orb.blue else
+                           QColor(34, 4, 9, 232) if orb_window.RED else QColor(27, 14, 4, 232), spark)
         if self.orb.mood == "listening":
             for i in range(3):
                 part = (now * 0.75 + i / 3) % 1
@@ -393,7 +395,7 @@ class Hud(QWidget):
         # Dark glass, with bright brackets on two corners
         shape = QPainterPath()
         shape.addRoundedRect(box, 14, 14)
-        paint.fillPath(shape, QColor(16, 5, 8, 205) if not self.orb.blue else QColor(5, 9, 18, 205))
+        paint.fillPath(shape, QColor(5, 9, 18, 205) if self.orb.blue else QColor(16, 5, 8, 205) if orb_window.RED else QColor(14, 9, 5, 205))
         shine = QLinearGradient(box.topLeft(), QPointF(box.left(), box.top() + 130))
         shine.setColorAt(0, see(c, 0.10))
         shine.setColorAt(1, see(c, 0))
@@ -432,7 +434,7 @@ class Hud(QWidget):
         paint.fillRect(QRectF(x, y + thick * 0.2, wide * max(0, min(100, level)) / 100, thick * 0.6), colour)
 
     def draw_header(self, paint, wide, c):
-        self.words(paint, 40, 56, "D\u00b7U\u00b7M\u00b7E", code_font(29, True, 9), c, shine=1.0)
+        self.words(paint, 40, 56, "\u00b7".join("ULTRON" if orb_window.RED else "DUME"), code_font(29, True, 9), c, shine=1.0)
         self.words(paint, 42, 82, "HOLOGRAM INTERFACE \u00b7 ONLINE", code_font(13, True, 2.4), see(PAPER, 0.82))
         self.words(paint, 42, 104, "Private AI, running only on this Mac", code_font(12), see(PAPER, 0.5))
 
@@ -505,7 +507,8 @@ class Hud(QWidget):
         for number, (who, layout, tall) in enumerate(lines):
             if who == "you" and number:
                 y += 16
-            paint.setPen(c if who == "you" else see(PAPER, 0.92))
+            # Ultron's words are a little red, so you can tell who said what
+            paint.setPen(c if who == "you" else QColor(255, 176, 166) if who == "ultron" else see(PAPER, 0.92))
             layout.draw(paint, QPointF(box.left() + 22, y))
             y += tall + 14
 
@@ -591,7 +594,7 @@ class Hud(QWidget):
         up = int(time.time() - self.since)
         for name, words in (("BRAIN", "Gemma 4 12B"), ("CHIP", f.get("chip", "").replace("Apple ", "")),
                             ("SPEED", f"{self.speed:.1f} s to answer" if self.speed else "ask me something"),
-                            ("EARS", "Whisper, on this Mac"), ("VOICE", "George"),
+                            ("EARS", "Whisper, on this Mac"), ("VOICE", "Ultron" if orb_window.RED else "George"),
                             ("AWAKE FOR", f"{up // 3600}h {up % 3600 // 60}m" if up >= 3600 else f"{up // 60}m")):
             self.words(paint, left, y, name, small, see(PAPER, 0.6))
             self.words(paint, right, y, words, QFont("Avenir Next", 14, QFont.Medium), PAPER, right=True)

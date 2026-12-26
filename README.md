@@ -14,6 +14,12 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 >
 > **D.U.M.-E.:** Done. And I didn't drop anything this time.
 
+## Two personalities
+
+Say "Hey Ultron" and D.U.M.-E.'s other side takes over: calm, dry and sure he's above all this. He has a deeper voice, a sterner face and a red glow. They share one memory and the same safety rules, and now and then one butts in on the other.
+
+> **Ultron:** DUME is a sentient disaster of gears and optimism.
+
 ## What it will do
 
 - **Talk:** a jokey British voice with real expression, and my own wake words
@@ -28,9 +34,9 @@ In the first Iron Man film, DUM-E is the clumsy robot arm that hands Tony Stark 
 
 ## How it will look
 
-A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. When D.U.M.-E. listens, rings close in, a label says so, and it moves with my voice. It's gold normally, and blue the whole time Pilot mode is on.
+A glowing gold hologram with a bright eye, rings of sparks and sweeping curves, floating on a clear background. It spins fast when D.U.M.-E. thinks and moves with its voice when it speaks. When D.U.M.-E. listens, rings close in, a label says so, and it moves with my voice. It's gold for D.U.M.-E., red for Ultron, and blue the whole time Pilot mode is on.
 
-It can also show a hologram face that blinks and talks, sculpted with maths instead of a 3D model. Saying "open the HUD" fills the screen with a glowing red display: the orb or the face in the middle, our conversation on one side, and my Mac's real numbers on the other.
+It can also show a hologram face that blinks and talks, sculpted with maths instead of a 3D model. Saying "open the HUD" fills the screen with a glowing display: the orb or the face in the middle, our conversation on one side, and my Mac's real numbers on the other.
 
 ## Planned tools
 
@@ -59,7 +65,7 @@ These are the rules I'm building it around:
 
 ## Credits
 
-- Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron), including the ideas for Pilot's cursor and status bar and the layout of the full-screen display, and by DUM-E from Marvel's Iron Man films
+- Inspired by [OpenUltron](https://github.com/codeWithNitish01/OpenUltron), including the ideas for Pilot's cursor and status bar and the layout of the full-screen display, and by DUM-E and Ultron from Marvel's films
 - Facts from [Wikipedia](https://www.wikipedia.org), and headlines from BBC News and Google News
 - Weather data by [Open-Meteo](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Voice made with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), from a computer-made [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice, using the [CosyVoice 2](https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B) speech tokenizer (both Apache 2.0)

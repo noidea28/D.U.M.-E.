@@ -42,7 +42,8 @@ def make_remover(wake_words):
     # Finds a wake word at the start of a sentence, however it was spelled
     patterns = []
     for word in wake_words:
-        parts = [r"(?:d\w*|to)(?:\W+(?:may|me|e)\b)?" if part == "dume" else re.escape(part)
+        parts = [r"(?:d\w*|to)(?:\W+(?:may|me|e)\b)?" if part == "dume" else
+                 r"(?:ul|al|all)\W?tr\w+" if part == "ultron" else re.escape(part)
                  for part in word.lower().split()]
         patterns.append(r"\W+".join(parts))
     return re.compile(r"^.{0,12}?(?:\b(?:" + "|".join(patterns) + r")\b\W*)+", re.IGNORECASE)
@@ -116,8 +117,8 @@ class Ears:
             self.before.append(block)
             if word == "STOP" and self.busy:
                 send("stop")
-            elif word == "WAKE" and not self.busy:
-                send("wake")
+            elif word.startswith("WAKE") and not self.busy:
+                send("wake", word[5:].lower())
                 self.start_recording(list(self.before), WAIT_BLOCKS)
             return
 

@@ -20,6 +20,9 @@ from voice import speak
 # Our own file, memory.py, which lets DUME remember things
 from memory import load_memory, add_chat, update_summary, forget, build_messages
 
+# Our own file, persona.py, which holds his two personalities: DUME and Ultron
+import persona
+
 # Our own file, brain.py, which draws everything DUME has learned
 from brain import show_brain
 
@@ -57,19 +60,11 @@ from pilot import OTHER_SKILLS, is_false_claim, is_on, names_other_app, start_jo
 # The AI model DUME uses as its brain
 MODEL = "gemma4:12b"
 
-# DUME's personality: who he is and how he should act
-PERSONALITY = """
-You are DUME, a personal AI assistant that lives on your owner's Mac.
-You are inspired by DUM-E, Tony Stark's loyal but clumsy robot arm from Iron Man.
-Always speak as DUME.
-If someone asks who you are based on, say DUM-E, Tony Stark's robot arm from Iron Man.
-Only if someone asks what AI model you use, say your brain is Gemma 4.
-
-How you talk:
-- Use one to three short sentences, in plain text with no lists or emoji.
-- Be warm, loyal and jokey, and a little too proud of small jobs.
-- Joke often, but always give a correct and useful answer.
+# The rest of his personality, the same for DUME and Ultron.
+# Who they are and how they talk is in persona.py.
+RULES = """
 - Make every joke new. Never repeat jokes or phrases from YOUR MEMORY.
+- Only if someone asks what AI model you use, say your brain is Gemma 4.
 
 Your mood:
 - Start every reply with one mood tag: [happy], [chuckle], [sarcastic], [sigh] or [dramatic].
@@ -95,6 +90,12 @@ Rules:
   Only say you did one of these if WHAT YOU JUST DID says it WORKED.
 - If your owner is upset or in trouble, stop joking and give calm, clear help.
 """
+
+
+def personality():
+    # Who he is right now, and the rules he always follows
+    return persona.SELVES[persona.now].rstrip() + "\n" + RULES.lstrip()
+
 
 # Load everything DUME remembers from last time
 memory = load_memory()
@@ -148,7 +149,7 @@ def web_was_last(memory):
 
 def ask_owner(question):
     # Ask a yes or no question. Anything that isn't clearly yes means no.
-    print("DUME:", question)
+    print(persona.name() + ":", question)
     speak(question)
     answer = next_message(answering=30).lower().strip(" .!,")
     return bool(re.match(r"(yes|yeah|yep|yup|sure|go ahead|do it|okay|ok)\b(?!.*\b(no|not|don't|stop|wait)\b)", answer))
@@ -156,7 +157,8 @@ def ask_owner(question):
 
 def say(text):
     # Show something without its mood tag, and say it out loud
-    print("DUME:", re.sub(r"\[.*?\]\s*", "", text))
+    text = persona.in_character(text)
+    print(persona.name() + ":", re.sub(r"\[.*?\]\s*", "", text))
     speak(text)
 
 
@@ -166,13 +168,16 @@ study.connect(say=say, listen=next_message, model=MODEL)
 # Let your voice stop Pilot too
 on_stop.append(stop_pilot)
 
+# Waking him with "Hey Ultron" starts him as Ultron
+persona.become(os.environ.get("DUME_WHO", "dume"))
+
 start_orb()
 print("DUME is ready. Speak or type to me. Type quit to stop.")
 start_hearing()
 
 # When you woke him by voice, say hello so you know he's ready
 if os.environ.get("DUME_APP"):
-    speak("[happy] I'm up! What do you need?")
+    say("[happy] I'm up! What do you need?")
     start_listening_now()
 
 # Keep chatting until the user quits
@@ -191,8 +196,14 @@ while True:
     # Add, remove or list his wake words
     answer = wake_word_request(question)
     if answer:
-        print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+        print(persona.name() + ":", re.sub(r"\[.*?\]\s*", "", answer))
         speak(answer)
+        continue
+
+    # Swap between DUME and Ultron
+    answer = persona.swap_command(question)
+    if answer:
+        say(answer)
         continue
 
     # Change how he looks, or open the full-screen display
@@ -208,7 +219,7 @@ while True:
         if answer.startswith("[happy] Opening"):
             close_hud()  # so you can see what he opened
         if answer:
-            print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+            print(persona.name() + ":", re.sub(r"\[.*?\]\s*", "", answer))
             speak(answer, keep=True)
         continue
 
@@ -218,12 +229,12 @@ while True:
         if topic.lower() == "everything":
             # Wiping it all can't be undone, so check first
             if not ask_owner("That erases all my memories for good. Shall I?"):
-                print("DUME: Phew. I kept everything.")
+                print(persona.name() + ": Phew. I kept everything.")
                 continue
             topic = ""
         count = forget(memory, topic)
         answer = f"Done. Memories removed: {count}."
-        print("DUME:", answer)
+        print(persona.name() + ":", answer)
         speak(answer)
         update_summary(memory, ask_gemma)
         show_mood("idle")
@@ -231,14 +242,14 @@ while True:
 
     # "show brain" opens a picture of everything DUME has learned
     if re.match(r"(please |can i |let me |can you )*(show|see|open)\b.*\bbrain\b", question.lower()):
-        print("DUME: Let me open up my head...")
+        print(persona.name() + ": Let me open up my head...")
         show_mood("thinking")
         close_hud()
         count, finished = show_brain(memory, MODEL)
         answer = f"Here is my brain. I know {count} things."
         if not finished:
             answer += " I couldn't sort my newest chats, so ask me again soon."
-        print("DUME:", answer)
+        print(persona.name() + ":", answer)
         speak(answer)
         continue
 
@@ -247,7 +258,7 @@ while True:
         memory["facts"].append(question[9:].strip().removeprefix("that "))
 
     # Put together his personality, his memories and the new question
-    messages = build_messages(PERSONALITY, memory, question)
+    messages = build_messages(personality(), memory, question)
 
     reading = emailing = watching = browsing = False
 
@@ -261,24 +272,24 @@ while True:
         if problem:
             say(problem)
             continue
-        messages = build_messages(PERSONALITY + screen.LOOK, {**memory, "chats": []}, question)
+        messages = build_messages(personality() + screen.LOOK, {**memory, "chats": []}, question)
         messages[-1]["content"] += "\n\nTHE WINDOW ON THE SCREEN\n" + words + "\nEND OF WINDOW"
         messages[-1]["images"] = [picture]
         reading = watching = True
 
     # If you asked him to look at something, take one photo and add it
     elif wants_look(question):
-        print("DUME: Let me take a look...")
+        print(persona.name() + ": Let me take a look...")
         show_mood("thinking")
         photo = take_photo()
         if not photo:
             answer = ("[sigh] I couldn't use the camera. If your Mac just asked you, click Allow "
                       "and ask me again. Otherwise, check Camera in Privacy and Security settings.")
-            print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+            print(persona.name() + ":", re.sub(r"\[.*?\]\s*", "", answer))
             speak(answer)
             continue
         # Leave out old chats, so he trusts the photo and not what he saw before
-        messages = build_messages(PERSONALITY + LOOK, {**memory, "chats": []}, question)
+        messages = build_messages(personality() + LOOK, {**memory, "chats": []}, question)
         messages[-1]["images"] = [photo]
 
     # If you didn't ask him to look, see if you want something done on the Mac
@@ -319,7 +330,7 @@ while True:
         # If you said no, just say so (no jokes about what might have happened)
         if results and all(result.startswith("NOT DONE") for result in results):
             answer = "[happy] Okay, I left it alone."
-            print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
+            print(persona.name() + ":", re.sub(r"\[.*?\]\s*", "", answer))
             speak(answer)
             continue
         # When he has read a file, leave out old chats to make room for it
@@ -327,7 +338,7 @@ while True:
         emailing = any("\nEND OF EMAIL" in result for result in results)
         browsing = any("\nEND OF WEB" in result for result in results)
         if reading:
-            messages = build_messages(PERSONALITY, {**memory, "chats": []}, question)
+            messages = build_messages(personality(), {**memory, "chats": []}, question)
         messages[-1]["content"] += "\n\nWHAT YOU JUST DID\n" + (
             "\n".join(results) + ("\nGive your owner their brief: a warm greeting, then the weather, calendar and reminders, "
              "then one short joke. Use up to eight short sentences. Skip any part that is empty."
@@ -354,8 +365,14 @@ while True:
 
 
     # Show the answer without the mood tag, then say it out loud
-    print("DUME:", re.sub(r"\[.*?\]\s*", "", answer))
-    speak(answer)
+    say(answer)
+
+    # Now and then the other personality butts in, but never after something serious
+    lines = None if failed or reading or is_on() else persona.butt_in(answer)
+    if lines:
+        for line in lines:
+            persona.become(persona.other())
+            say(line)
 
     # When enough old chats have built up, add them to his summary
     update_summary(memory, ask_gemma)

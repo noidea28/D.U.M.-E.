@@ -7,6 +7,9 @@ import threading
 import time
 from pathlib import Path
 
+# Our own file, persona.py, knows whether he's DUME or Ultron
+import persona
+
 HERE = Path(__file__).parent
 SETTINGS = Path.home() / "Documents" / "DUME-memory" / "settings.json"
 
@@ -34,7 +37,7 @@ def start_orb():
 
 def tell(**message):
     # Send a message to every window that's open
-    message = {**message, "blue": piloting}
+    message = {**message, "blue": piloting, "who": persona.now}
     now.update({key: value for key, value in message.items() if key in ("look", "hint")})
     for name, window in list(windows.items()):
         send(name, message)
@@ -73,7 +76,7 @@ def set_hint(wake_word):
 
 
 def show_words(who, text):
-    # Show what somebody said ("you" or "dume") on the full-screen display
+    # Show what somebody said ("you", "dume" or "ultron") on the full-screen display
     global asked
     text = re.sub(r"\[[a-z ]+\]\s*", "", text).strip()
     if text:
@@ -82,6 +85,10 @@ def show_words(who, text):
         recent.append((who, text))
         del recent[:-12]
         tell(said=(who, text))
+
+
+# Change colour as soon as he swaps personality
+persona.on_change.append(tell)
 
 
 # ---- His look: the orb or the face ----
@@ -116,7 +123,7 @@ def open_hud():
     start_window("hud", "hud_window.py", stdout=subprocess.PIPE)
     threading.Thread(target=read_hud, args=(windows["hud"],), daemon=True).start()
     send("hud", {"mood": now["mood"], "look": now.get("look", "orb"), "hint": now.get("hint", ""), "blue": piloting,
-                 "since": started, "speed": speed})
+                 "who": persona.now, "since": started, "speed": speed})
     for who, text in recent:
         send("hud", {"said": (who, text)})
     send("orb", {"hidden": True})
@@ -149,7 +156,7 @@ def read_hud(window):
 
 # ---- Asking for them out loud ----
 
-FILLER = r"(?:(?:hey|ok|okay|please|dume|dummy|now|can you|could you|will you|let me|i want(?: to see)?|let's)[\s,]+)*"
+FILLER = r"(?:(?:hey|ok|okay|please|dume|dummy|ultron|now|can you|could you|will you|let me|i want(?: to see)?|let's)[\s,]+)*"
 HUD = r"(?:h ?u ?d|hood|hut|heads up display|full ?screen(?: mode| display| view)?|big screen|display)"
 COMMANDS = [
     ("open", rf"{FILLER}(?:open|show|start|go(?: to| into)?|see|turn on|launch|make it|switch to|bring up)?\s*(?:me )?(?:the |your |in )?{HUD}(?: on| up)?"),

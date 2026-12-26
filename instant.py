@@ -8,8 +8,8 @@ from datetime import datetime
 from actions import NICKNAMES, applescript, control_music, find_app, open_app, run, set_volume
 from web import source_link
 
-POLITE = re.compile(r"^(?:(?:hey|ok|okay|please|now|and|dume|dummy|can you|could you|will you|just)[\s,]+)+|"
-                    r"[\s,]+(?:please|now|right now|dume|dummy|for me|thanks|thank you)$")
+POLITE = re.compile(r"^(?:(?:hey|ok|okay|please|now|and|dume|dummy|ultron|can you|could you|will you|just)[\s,]+)+|"
+                    r"[\s,]+(?:please|now|right now|dume|dummy|ultron|for me|thanks|thank you)$")
 NUMBERS = {word: number for number, word in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
     "sixteen seventeen eighteen nineteen".split())}

@@ -26,15 +26,15 @@ paused = threading.Event()
 state = {"text": "Starting..."}
 
 
-def wake_dume():
-    # Start DUME, and write down any problems so they can be looked at
+def wake_dume(who="dume"):
+    # Start DUME, or Ultron if you called him, and write down any problems so they can be looked at
     if is_running():
         return
     subprocess.run(["afplay", "/System/Library/Sounds/Glass.aiff"])
     state["text"] = "DUME is awake"
     with open(PROBLEMS, "w") as problems:
         subprocess.Popen([sys.executable, str(HERE / "main.py")], cwd=HERE,
-                         env={**os.environ, "DUME_APP": "1"}, stdin=subprocess.DEVNULL,
+                         env={**os.environ, "DUME_APP": "1", "DUME_WHO": who}, stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=problems)
     # Give him time to get going before checking on him again
     for _ in range(40):
@@ -44,7 +44,7 @@ def wake_dume():
 
 
 def listen_until_woken():
-    # Listen for a wake word. True if one was heard, False if we should stop.
+    # Listen for a wake word. Gives back who you called, or nothing if we should stop.
     wake_words = get_wake_words()
     spotter = WordSpotter(wake_words)
     blocks = queue.Queue()
@@ -56,11 +56,12 @@ def listen_until_woken():
             silent = silent + 1 if not block.any() else 0
             state["text"] = ("I can't hear: allow the microphone" if silent > 30
                              else "Asleep. Say: " + wake_words[0])
-            if spotter.hear(block) == "WAKE":
-                return True
+            heard = spotter.hear(block)
+            if heard:
+                return "ultron" if heard == "WAKE-ULTRON" else "dume"
             # Once a second, see if you paused me or started DUME another way
             if count % 10 == 0 and (paused.is_set() or is_running()):
-                return False
+                return ""
 
 
 def keep_listening():
@@ -74,8 +75,9 @@ def keep_listening():
             time.sleep(1)
         else:
             try:
-                if listen_until_woken():
-                    wake_dume()
+                who = listen_until_woken()
+                if who:
+                    wake_dume(who)
             except (sd.PortAudioError, queue.Empty):
                 state["text"] = "I can't use the microphone"
                 time.sleep(5)
@@ -108,6 +110,7 @@ def main():
     status.setEnabled(False)
     menu.addSeparator()
     menu.addAction("Wake DUME now", lambda: threading.Thread(target=wake_dume, daemon=True).start())
+    menu.addAction("Wake Ultron now", lambda: threading.Thread(target=wake_dume, args=("ultron",), daemon=True).start())
     pause = menu.addAction("Pause listening")
     pause.setCheckable(True)
     pause.toggled.connect(lambda on: paused.set() if on else paused.clear())
